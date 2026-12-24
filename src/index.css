@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --win-bg-canvas: #f3f3f3;
+  --win-bg-layer: #fbfbfb;
+  --win-bg-card: #ffffff;
+  --win-bg-subtle: rgba(0, 0, 0, 0.035);
+  --win-bg-hover: rgba(0, 0, 0, 0.055);
+  --win-border: rgba(0, 0, 0, 0.08);
+  --win-border-strong: rgba(0, 0, 0, 0.14);
+  --win-text-primary: #1a1a1a;
+  --win-text-secondary: #5c5c5c;
+  --win-text-tertiary: #808080;
+  --win-accent: #0067c0;
+  --win-accent-hover: #005a9e;
+  --win-accent-soft: rgba(0, 103, 192, 0.1);
+}
+
+.dark {
+  --win-bg-canvas: #1c1c1e;
+  --win-bg-layer: #242427;
+  --win-bg-card: #2c2c30;
+  --win-bg-subtle: rgba(255, 255, 255, 0.045);
+  --win-bg-hover: rgba(255, 255, 255, 0.08);
+  --win-border: rgba(255, 255, 255, 0.08);
+  --win-border-strong: rgba(255, 255, 255, 0.16);
+  --win-text-primary: #f5f5f7;
+  --win-text-secondary: #b3b3ba;
+  --win-text-tertiary: #85858f;
+  --win-accent: #4cc2ff;
+  --win-accent-hover: #70ceff;
+  --win-accent-soft: rgba(76, 194, 255, 0.14);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  background-color: var(--win-bg-canvas);
+  color: var(--win-text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-drag {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Windows 11 style slim scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 128, 0.45);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}

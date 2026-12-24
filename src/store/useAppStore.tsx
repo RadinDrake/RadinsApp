@@ -1,0 +1,847 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { AppData, AppSettings, ModuleId, StorageInfo } from '../types/app';
+import type { DiaryEntry, DiaryMood } from '../types/diary';
+import type { MusicData } from '../types/music';
+import type { ActiveNav, ListColor, PlanStep, PlanTask, SortOption, TaskList } from '../types/todo';
+import {
+  createDefaultAppData,
+  getStorageInfo,
+  loadAppData,
+  normalizeAppData,
+  saveAppData,
+} from '../services/storage';
+import { parseDeadline } from '../utils/deadlines';
+import { appendDiaryText } from '../utils/diary';
+
+export type SaveStatus = 'loading' | 'saving' | 'saved' | 'error';
+
+export interface ToastItem {
+  id: string;
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+export interface CreateTaskInput {
+  title: string;
+  deadline?: string | null;
+  important?: boolean;
+  myDay?: boolean;
+  listId?: string;
+  notes?: string;
+  steps?: string[];
+}
+
+interface AppStoreValue {
+  data: AppData;
+  isLoaded: boolean;
+  saveStatus: SaveStatus;
+  lastSavedAt: string | null;
+  storageInfo: StorageInfo | null;
+  activeModule: ModuleId;
+  setActiveModule: (moduleId: ModuleId) => void;
+  activeNav: ActiveNav;
+  setActiveNav: (nav: ActiveNav) => void;
+  selectedTaskId: string | null;
+  setSelectedTaskId: (id: string | null) => void;
+  searchQuery: string;
+  setSearchQuery: (q: string) => void;
+  sortBy: SortOption;
+  setSortBy: (sort: SortOption) => void;
+  isSettingsOpen: boolean;
+  setSettingsOpen: (open: boolean) => void;
+  resolvedTheme: 'light' | 'dark';
+  toast: ToastItem | null;
+  dismissToast: () => void;
+  showToast: (message: string, action?: { label: string; onAction: () => void }) => void;
+
+  // Task operations
+  addTask: (input: CreateTaskInput) => PlanTask;
+  updateTask: (taskId: string, patch: Partial<Omit<PlanTask, 'id' | 'createdAt'>>) => void;
+  toggleTaskComplete: (taskId: string) => void;
+  toggleTaskImportant: (taskId: string) => void;
+  toggleTaskMyDay: (taskId: string) => void;
+  deleteTask: (taskId: string) => void;
+  addStep: (taskId: string, title: string) => void;
+  toggleStep: (taskId: string, stepId: string) => void;
+  deleteStep: (taskId: string, stepId: string) => void;
+  clearCompletedTasks: () => void;
+
+  // List operations
+  addList: (name: string, color: ListColor) => TaskList;
+  renameList: (listId: string, name: string, color?: ListColor) => void;
+  deleteList: (listId: string) => void;
+
+  // Diary operations
+  appendToDiary: (date: string, text: string) => void;
+  updateDiaryEntry: (
+    date: string,
+    patch: Partial<{ title: string; content: string; mood: DiaryMood }>,
+  ) => void;
+  deleteDiaryEntry: (date: string) => void;
+  setDiaryIncludeTimestamps: (include: boolean) => void;
+
+  // Music persistence operations
+  updateMusicData: (patch: Partial<MusicData>) => void;
+  toggleLikedTrack: (trackId: string) => void;
+
+  // Settings & backup
+  updateSettings: (patch: Partial<AppSettings>) => void;
+  replaceAllData: (nextData: AppData) => void;
+}
+
+const AppStoreContext = createContext<AppStoreValue | null>(null);
+
+function makeId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function getSystemIsDark(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+export function AppStoreProvider({ children }: { children: React.ReactNode }) {
+  const [data, setData] = useState<AppData>(() => createDefaultAppData());
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>('loading');
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
+
+  const [activeModule, setActiveModuleState] = useState<ModuleId>('todo');
+  const [activeNav, setActiveNav] = useState<ActiveNav>({ kind: 'smart', view: 'deadlines' });
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const setActiveModule = useCallback((moduleId: ModuleId) => {
+    setActiveModuleState(moduleId);
+    setSearchQuery('');
+  }, []);
+  const [sortBy, setSortBy] = useState<SortOption>('deadline');
+  const [isSettingsOpen, setSettingsOpen] = useState(false);
+  const [systemDark, setSystemDark] = useState<boolean>(getSystemIsDark);
+  const [toast, setToast] = useState<ToastItem | null>(null);
+
+  const toastTimerRef = useRef<number | null>(null);
+  const notifiedTasksRef = useRef<Set<string>>(new Set());
+  const saveChainRef = useRef<Promise<void>>(Promise.resolve());
+
+  const showToast = useCallback(
+    (message: string, action?: { label: string; onAction: () => void }) => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      setToast({
+        id: makeId('toast'),
+        message,
+        actionLabel: action?.label,
+        onAction: action?.onAction,
+      });
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+      }, 4500);
+    },
+    [],
+  );
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast(null);
+  }, []);
+
+  // Load persisted data on mount
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [loaded, info] = await Promise.all([loadAppData(), getStorageInfo()]);
+        if (cancelled) return;
+        setData(loaded);
+        setSortBy(loaded.settings.defaultSort);
+        setLastSavedAt(loaded.updatedAt);
+        setStorageInfo(info);
+        setSaveStatus('saved');
+        setIsLoaded(true);
+      } catch {
+        if (cancelled) return;
+        setSaveStatus('error');
+        setIsLoaded(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // System theme watcher
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const resolvedTheme: 'light' | 'dark' =
+    data.settings.theme === 'system' ? (systemDark ? 'dark' : 'light') : data.settings.theme;
+
+  // Apply dark class to root & sync Electron Windows titlebar overlay
+  useEffect(() => {
+    const isDark = resolvedTheme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.style.colorScheme = resolvedTheme;
+    if (window.radinApi) {
+      void window.radinApi.setTitleBarTheme(isDark);
+    }
+  }, [resolvedTheme]);
+
+  // Serialize writes in order so rapid edits never overwrite newer data with older snapshots
+  const persistNext = useCallback((updater: (prev: AppData) => AppData) => {
+    setData((prev) => {
+      const next = updater(prev);
+      setSaveStatus('saving');
+      saveChainRef.current = saveChainRef.current
+        .then(async () => {
+          const res = await saveAppData(next);
+          setLastSavedAt(res.savedAt);
+          setSaveStatus('saved');
+        })
+        .catch(() => {
+          setSaveStatus('error');
+        });
+      return next;
+    });
+  }, []);
+
+  // Check for deadlines becoming due while app is open (desktop notification)
+  useEffect(() => {
+    if (!isLoaded || !data.settings.deadlineNotifications || !window.radinApi) return;
+
+    const checkDeadlines = () => {
+      const now = Date.now();
+      for (const task of data.todo.tasks) {
+        if (task.completed || !task.deadline) continue;
+        const key = `${task.id}:${task.deadline}`;
+        if (notifiedTasksRef.current.has(key)) continue;
+
+        const parsed = parseDeadline(task.deadline);
+        if (!parsed || !parsed.hasTime) continue;
+
+        const diffMs = parsed.dateObj.getTime() - now;
+        // Notify if due within next 15 minutes (and not more than 1 hour past)
+        if (diffMs <= 15 * 60 * 1000 && diffMs >= -60 * 60 * 1000) {
+          notifiedTasksRef.current.add(key);
+          const body =
+            diffMs <= 0
+              ? `"${task.title}" deadline has arrived.`
+              : `"${task.title}" is due in ${Math.max(1, Math.round(diffMs / 60000))} min.`;
+          void window.radinApi?.showNotification("Deadline Reminder — Radin's App", body);
+        }
+      }
+    };
+
+    checkDeadlines();
+    const intervalId = window.setInterval(checkDeadlines, 60_000);
+    return () => window.clearInterval(intervalId);
+  }, [data.todo.tasks, data.settings.deadlineNotifications, isLoaded]);
+
+  const addTask = useCallback(
+    (input: CreateTaskInput): PlanTask => {
+      const now = new Date().toISOString();
+      const defaultListId =
+        input.listId ||
+        (activeNav.kind === 'list' ? activeNav.listId : data.todo.lists[0]?.id ?? 'list-personal');
+
+      const steps: PlanStep[] = (input.steps ?? [])
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((title) => ({
+          id: makeId('step'),
+          title,
+          completed: false,
+        }));
+
+      const newTask: PlanTask = {
+        id: makeId('task'),
+        title: input.title.trim(),
+        completed: false,
+        completedAt: null,
+        important: Boolean(input.important),
+        myDay: Boolean(input.myDay),
+        deadline: input.deadline ?? null,
+        notes: (input.notes ?? '').trim(),
+        steps,
+        listId: defaultListId,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      persistNext((prev) => ({
+        ...prev,
+        todo: {
+          ...prev.todo,
+          tasks: [newTask, ...prev.todo.tasks],
+        },
+      }));
+
+      return newTask;
+    },
+    [activeNav, data.todo.lists, persistNext],
+  );
+
+  const updateTask = useCallback(
+    (taskId: string, patch: Partial<Omit<PlanTask, 'id' | 'createdAt'>>) => {
+      const now = new Date().toISOString();
+      persistNext((prev) => ({
+        ...prev,
+        todo: {
+          ...prev.todo,
+          tasks: prev.todo.tasks.map((t) =>
+            t.id === taskId ? { ...t, ...patch, updatedAt: now } : t,
+          ),
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const toggleTaskComplete = useCallback(
+    (taskId: string) => {
+      const now = new Date().toISOString();
+      persistNext((prev) => ({
+        ...prev,
+        todo: {
+          ...prev.todo,
+          tasks: prev.todo.tasks.map((t) => {
+            if (t.id !== taskId) return t;
+            const completed = !t.completed;
+            return {
+              ...t,
+              completed,
+              completedAt: completed ? now : null,
+              updatedAt: now,
+            };
+          }),
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const toggleTaskImportant = useCallback(
+    (taskId: string) => {
+      const now = new Date().toISOString();
+      persistNext((prev) => ({
+        ...prev,
+        todo: {
+          ...prev.todo,
+          tasks: prev.todo.tasks.map((t) =>
+            t.id === taskId ? { ...t, important: !t.important, updatedAt: now } : t,
+          ),
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const toggleTaskMyDay = useCallback(
+    (taskId: string) => {
+      const now = new Date().toISOString();
+      persistNext((prev) => ({
+        ...prev,
+        todo: {
+          ...prev.todo,
+          tasks: prev.todo.tasks.map((t) =>
+            t.id === taskId ? { ...t, myDay: !t.myDay, updatedAt: now } : t,
+          ),
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const deleteTask = useCallback(
+    (taskId: string) => {
+      const deleted = data.todo.tasks.find((t) => t.id === taskId);
+      if (!deleted) return;
+
+      if (selectedTaskId === taskId) {
+        setSelectedTaskId(null);
+      }
+
+      persistNext((prev) => ({
+        ...prev,
+        todo: {
+          ...prev.todo,
+          tasks: prev.todo.tasks.filter((t) => t.id !== taskId),
+        },
+      }));
+
+      showToast(`Deleted "${deleted.title}"`, {
+        label: 'Undo',
+        onAction: () => {
+          persistNext((prev) => ({
+            ...prev,
+            todo: {
+              ...prev.todo,
+              tasks: [deleted, ...prev.todo.tasks],
+            },
+          }));
+          dismissToast();
+        },
+      });
+    },
+    [data.todo.tasks, dismissToast, persistNext, selectedTaskId, showToast],
+  );
+
+  const addStep = useCallback(
+    (taskId: string, title: string) => {
+      const trimmed = title.trim();
+      if (!trimmed) return;
+      const now = new Date().toISOString();
+      const step: PlanStep = { id: makeId('step'), title: trimmed, completed: false };
+      persistNext((prev) => ({
+        ...prev,
+        todo: {
+          ...prev.todo,
+          tasks: prev.todo.tasks.map((t) =>
+            t.id === taskId ? { ...t, steps: [...t.steps, step], updatedAt: now } : t,
+          ),
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const toggleStep = useCallback(
+    (taskId: string, stepId: string) => {
+      const now = new Date().toISOString();
+      persistNext((prev) => ({
+        ...prev,
+        todo: {
+          ...prev.todo,
+          tasks: prev.todo.tasks.map((t) =>
+            t.id === taskId
+              ? {
+                  ...t,
+                  steps: t.steps.map((s) =>
+                    s.id === stepId ? { ...s, completed: !s.completed } : s,
+                  ),
+                  updatedAt: now,
+                }
+              : t,
+          ),
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const deleteStep = useCallback(
+    (taskId: string, stepId: string) => {
+      const now = new Date().toISOString();
+      persistNext((prev) => ({
+        ...prev,
+        todo: {
+          ...prev.todo,
+          tasks: prev.todo.tasks.map((t) =>
+            t.id === taskId
+              ? {
+                  ...t,
+                  steps: t.steps.filter((s) => s.id !== stepId),
+                  updatedAt: now,
+                }
+              : t,
+          ),
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const clearCompletedTasks = useCallback(() => {
+    const completedSnapshot = data.todo.tasks.filter((t) => t.completed);
+    if (completedSnapshot.length === 0) return;
+
+    persistNext((prev) => ({
+      ...prev,
+      todo: {
+        ...prev.todo,
+        tasks: prev.todo.tasks.filter((t) => !t.completed),
+      },
+    }));
+
+    showToast(`Cleared ${completedSnapshot.length} completed plan${completedSnapshot.length === 1 ? '' : 's'}`, {
+      label: 'Undo',
+      onAction: () => {
+        persistNext((prev) => ({
+          ...prev,
+          todo: {
+            ...prev.todo,
+            tasks: [...prev.todo.tasks, ...completedSnapshot],
+          },
+        }));
+        dismissToast();
+      },
+    });
+  }, [data.todo.tasks, dismissToast, persistNext, showToast]);
+
+  const addList = useCallback(
+    (name: string, color: ListColor): TaskList => {
+      const newList: TaskList = {
+        id: makeId('list'),
+        name: name.trim(),
+        color,
+        createdAt: new Date().toISOString(),
+      };
+      persistNext((prev) => ({
+        ...prev,
+        todo: {
+          ...prev.todo,
+          lists: [...prev.todo.lists, newList],
+        },
+      }));
+      return newList;
+    },
+    [persistNext],
+  );
+
+  const renameList = useCallback(
+    (listId: string, name: string, color?: ListColor) => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      persistNext((prev) => ({
+        ...prev,
+        todo: {
+          ...prev.todo,
+          lists: prev.todo.lists.map((l) =>
+            l.id === listId ? { ...l, name: trimmed, ...(color ? { color } : {}) } : l,
+          ),
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const deleteList = useCallback(
+    (listId: string) => {
+      if (data.todo.lists.length <= 1) return;
+      const fallbackListId = data.todo.lists.find((l) => l.id !== listId)!.id;
+
+      if (activeNav.kind === 'list' && activeNav.listId === listId) {
+        setActiveNav({ kind: 'smart', view: 'deadlines' });
+      }
+
+      persistNext((prev) => ({
+        ...prev,
+        todo: {
+          lists: prev.todo.lists.filter((l) => l.id !== listId),
+          tasks: prev.todo.tasks.map((t) =>
+            t.listId === listId ? { ...t, listId: fallbackListId } : t,
+          ),
+        },
+      }));
+      showToast('List deleted — plans moved to remaining list');
+    },
+    [activeNav, data.todo.lists, persistNext, showToast],
+  );
+
+  const appendToDiary = useCallback(
+    (date: string, text: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      const nowIso = new Date().toISOString();
+      const nowDate = new Date();
+
+      persistNext((prev) => {
+        const existing = prev.diary.entries.find((e) => e.date === date);
+        const includeTimestamp = prev.diary.includeTimestamps;
+
+        if (existing) {
+          const updated: DiaryEntry = {
+            ...existing,
+            content: appendDiaryText(existing.content, clean, {
+              includeTimestamp,
+              now: nowDate,
+            }),
+            additionsCount: existing.additionsCount + 1,
+            updatedAt: nowIso,
+          };
+          return {
+            ...prev,
+            diary: {
+              ...prev.diary,
+              entries: prev.diary.entries.map((e) => (e.date === date ? updated : e)),
+            },
+          };
+        }
+
+        const created: DiaryEntry = {
+          id: makeId('diary'),
+          date,
+          title: '',
+          content: appendDiaryText('', clean, { includeTimestamp, now: nowDate }),
+          mood: null,
+          additionsCount: 1,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+
+        return {
+          ...prev,
+          diary: {
+            ...prev.diary,
+            entries: [created, ...prev.diary.entries],
+          },
+        };
+      });
+    },
+    [persistNext],
+  );
+
+  const updateDiaryEntry = useCallback(
+    (date: string, patch: Partial<{ title: string; content: string; mood: DiaryMood }>) => {
+      const nowIso = new Date().toISOString();
+      persistNext((prev) => {
+        const existing = prev.diary.entries.find((e) => e.date === date);
+        if (existing) {
+          const updated: DiaryEntry = {
+            ...existing,
+            ...patch,
+            updatedAt: nowIso,
+          };
+          return {
+            ...prev,
+            diary: {
+              ...prev.diary,
+              entries: prev.diary.entries.map((e) => (e.date === date ? updated : e)),
+            },
+          };
+        }
+
+        const created: DiaryEntry = {
+          id: makeId('diary'),
+          date,
+          title: patch.title ?? '',
+          content: patch.content ?? '',
+          mood: patch.mood ?? null,
+          additionsCount: patch.content?.trim() ? 1 : 0,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+
+        return {
+          ...prev,
+          diary: {
+            ...prev.diary,
+            entries: [created, ...prev.diary.entries],
+          },
+        };
+      });
+    },
+    [persistNext],
+  );
+
+  const deleteDiaryEntry = useCallback(
+    (date: string) => {
+      const deleted = data.diary.entries.find((e) => e.date === date);
+      if (!deleted) return;
+
+      persistNext((prev) => ({
+        ...prev,
+        diary: {
+          ...prev.diary,
+          entries: prev.diary.entries.filter((e) => e.date !== date),
+        },
+      }));
+
+      showToast(`Deleted diary entry for ${date}`, {
+        label: 'Undo',
+        onAction: () => {
+          persistNext((prev) => ({
+            ...prev,
+            diary: {
+              ...prev.diary,
+              entries: [deleted, ...prev.diary.entries.filter((e) => e.date !== date)],
+            },
+          }));
+          dismissToast();
+        },
+      });
+    },
+    [data.diary.entries, dismissToast, persistNext, showToast],
+  );
+
+  const setDiaryIncludeTimestamps = useCallback(
+    (include: boolean) => {
+      persistNext((prev) => ({
+        ...prev,
+        diary: {
+          ...prev.diary,
+          includeTimestamps: include,
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const updateMusicData = useCallback(
+    (patch: Partial<MusicData>) => {
+      persistNext((prev) => ({
+        ...prev,
+        music: {
+          ...prev.music,
+          ...patch,
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const toggleLikedTrack = useCallback(
+    (trackId: string) => {
+      persistNext((prev) => {
+        const exists = prev.music.likedTrackIds.includes(trackId);
+        const likedTrackIds = exists
+          ? prev.music.likedTrackIds.filter((id) => id !== trackId)
+          : [...prev.music.likedTrackIds, trackId];
+        return {
+          ...prev,
+          music: {
+            ...prev.music,
+            likedTrackIds,
+          },
+        };
+      });
+    },
+    [persistNext],
+  );
+
+  const updateSettings = useCallback(
+    (patch: Partial<AppSettings>) => {
+      if (patch.defaultSort) {
+        setSortBy(patch.defaultSort);
+      }
+      persistNext((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          ...patch,
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const replaceAllData = useCallback(
+    (nextData: AppData) => {
+      const normalized = normalizeAppData(nextData);
+      setSelectedTaskId(null);
+      setSortBy(normalized.settings.defaultSort);
+      persistNext(() => normalized);
+      showToast('Backup restored and saved');
+    },
+    [persistNext, showToast],
+  );
+
+  const value = useMemo<AppStoreValue>(
+    () => ({
+      data,
+      isLoaded,
+      saveStatus,
+      lastSavedAt,
+      storageInfo,
+      activeModule,
+      setActiveModule,
+      activeNav,
+      setActiveNav,
+      selectedTaskId,
+      setSelectedTaskId,
+      searchQuery,
+      setSearchQuery,
+      sortBy,
+      setSortBy,
+      isSettingsOpen,
+      setSettingsOpen,
+      resolvedTheme,
+      toast,
+      dismissToast,
+      showToast,
+      addTask,
+      updateTask,
+      toggleTaskComplete,
+      toggleTaskImportant,
+      toggleTaskMyDay,
+      deleteTask,
+      addStep,
+      toggleStep,
+      deleteStep,
+      clearCompletedTasks,
+      addList,
+      renameList,
+      deleteList,
+      appendToDiary,
+      updateDiaryEntry,
+      deleteDiaryEntry,
+      setDiaryIncludeTimestamps,
+      updateMusicData,
+      toggleLikedTrack,
+      updateSettings,
+      replaceAllData,
+    }),
+    [
+      data,
+      isLoaded,
+      saveStatus,
+      lastSavedAt,
+      storageInfo,
+      activeModule,
+      setActiveModule,
+      activeNav,
+      selectedTaskId,
+      searchQuery,
+      sortBy,
+      isSettingsOpen,
+      resolvedTheme,
+      toast,
+      dismissToast,
+      showToast,
+      addTask,
+      updateTask,
+      toggleTaskComplete,
+      toggleTaskImportant,
+      toggleTaskMyDay,
+      deleteTask,
+      addStep,
+      toggleStep,
+      deleteStep,
+      clearCompletedTasks,
+      addList,
+      renameList,
+      deleteList,
+      appendToDiary,
+      updateDiaryEntry,
+      deleteDiaryEntry,
+      setDiaryIncludeTimestamps,
+      updateMusicData,
+      toggleLikedTrack,
+      updateSettings,
+      replaceAllData,
+    ],
+  );
+
+  return <AppStoreContext.Provider value={value}>{children}</AppStoreContext.Provider>;
+}
+
+export function useAppStore(): AppStoreValue {
+  const ctx = useContext(AppStoreContext);
+  if (!ctx) {
+    throw new Error('useAppStore must be used inside AppStoreProvider');
+  }
+  return ctx;
+}
