@@ -72,9 +72,17 @@ export function TitleBar() {
             placeholder={
               activeModule === 'diary'
                 ? 'Search diary entries... (Ctrl+K)'
-                : 'Search plans, notes, or steps... (Ctrl+K)'
+                : activeModule === 'music'
+                  ? 'Search songs, artists, or folders... (Ctrl+K)'
+                  : 'Search plans, notes, or steps... (Ctrl+K)'
             }
-            aria-label={activeModule === 'diary' ? 'Search diary entries' : 'Search plans'}
+            aria-label={
+              activeModule === 'diary'
+                ? 'Search diary entries'
+                : activeModule === 'music'
+                  ? 'Search music'
+                  : 'Search plans'
+            }
             className="w-full bg-transparent text-xs outline-none placeholder:text-[var(--win-text-tertiary)]"
             style={{ color: 'var(--win-text-primary)' }}
           />

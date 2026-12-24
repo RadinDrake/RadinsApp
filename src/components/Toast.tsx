@@ -7,7 +7,7 @@ export function Toast() {
   if (!toast) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
+    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50">
       <div
         role="status"
         className="flex items-center gap-3 px-4 py-2.5 rounded-lg border shadow-lg text-xs font-medium"

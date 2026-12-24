@@ -1,7 +1,8 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import type { AppData } from '../src/types/app';
 import { getTomorrowDateString } from '../src/utils/deadlines';
 
 describe("Radin's App - Plans & Deadlines integration", () => {
@@ -136,5 +137,103 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     expect(persisted.diary.entries[0].content).toContain('Woke up early and planned my day.');
     expect(persisted.diary.entries[0].content).toContain('Had a great afternoon walk.');
     expect(persisted.diary.entries[0].additionsCount).toBe(2);
+  });
+
+  it('loads offline music from music folder, controls playback via bottom bar, and restores last song paused on restart', async () => {
+    const user = userEvent.setup();
+    let storedData: AppData | null = null;
+
+    // Mock HTMLMediaElement play/pause in jsdom
+    vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    vi.spyOn(window.HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+
+    const mockTracks = [
+      {
+        id: 'Daft Punk - Instant Crush.mp3',
+        title: 'Instant Crush',
+        artist: 'Daft Punk',
+        folder: '',
+        fileName: 'Daft Punk - Instant Crush.mp3',
+        extension: 'MP3',
+        fileSize: 4_200_000,
+        modifiedAt: '2026-12-24T00:00:00.000Z',
+        url: 'radin-media://track/Daft%20Punk%20-%20Instant%20Crush.mp3',
+      },
+      {
+        id: 'Chill/Night Drive.wav',
+        title: 'Night Drive',
+        artist: 'Local Library',
+        folder: 'Chill',
+        fileName: 'Night Drive.wav',
+        extension: 'WAV',
+        fileSize: 8_400_000,
+        modifiedAt: '2026-12-24T00:00:00.000Z',
+        url: 'radin-media://track/Chill%2FNight%20Drive.wav',
+      },
+    ];
+
+    window.radinApi = {
+      loadData: vi.fn(async () => storedData),
+      saveData: vi.fn(async (next: AppData) => {
+        storedData = next;
+        return { savedAt: new Date().toISOString() };
+      }),
+      getStorageInfo: vi.fn(async () => ({
+        isDesktop: true,
+        filePath: 'C:\\mock\\radins-app-data.json',
+        directory: 'C:\\mock',
+      })),
+      openDataFolder: vi.fn(async () => {}),
+      exportBackup: vi.fn(async () => ({ canceled: true })),
+      importBackup: vi.fn(async () => ({ canceled: true })),
+      setTitleBarTheme: vi.fn(async () => {}),
+      showNotification: vi.fn(async () => {}),
+      scanMusic: vi.fn(async () => ({
+        folderPath: 'C:\\mock\\music',
+        tracks: mockTracks,
+      })),
+      openMusicFolder: vi.fn(async () => {}),
+      platform: 'win32',
+    };
+
+    const { unmount } = render(<App />);
+
+    // Open Music section
+    await screen.findByLabelText('New plan title');
+    await user.click(screen.getByRole('button', { name: 'Music' }));
+
+    const musicMain = await screen.findByRole('main');
+    expect(await within(musicMain).findByText('Instant Crush')).toBeInTheDocument();
+    expect(within(musicMain).getByText('Night Drive')).toBeInTheDocument();
+
+    // Play the second song
+    await user.click(within(musicMain).getByText('Night Drive'));
+    const playerBar = screen.getByLabelText('Music player bar');
+    expect(within(playerBar).getByText('Night Drive')).toBeInTheDocument();
+    expect(within(playerBar).getByLabelText('Pause music')).toBeInTheDocument();
+
+    // Toggle Shuffle ON in bottom bar
+    const shuffleBtn = within(playerBar).getByLabelText('Toggle shuffle');
+    await user.click(shuffleBtn);
+    expect(shuffleBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Switch back to Plans — bottom player bar still shows Night Drive!
+    await user.click(screen.getByRole('button', { name: 'Plans' }));
+    expect(within(screen.getByLabelText('Music player bar')).getByText('Night Drive')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(storedData?.music.lastTrackId).toBe('Chill/Night Drive.wav');
+      expect(storedData?.music.shuffle).toBe(true);
+    });
+
+    // Simulate restarting the app — last song must load back ON PAUSE!
+    unmount();
+    render(<App />);
+
+    const restartedBar = await screen.findByLabelText('Music player bar');
+    expect(await within(restartedBar).findByText('Night Drive')).toBeInTheDocument();
+    expect(within(restartedBar).getByLabelText('Play music')).toBeInTheDocument();
+    expect(within(restartedBar).getByLabelText('Toggle shuffle')).toHaveAttribute('aria-pressed', 'true');
   });
 });

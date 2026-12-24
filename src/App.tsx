@@ -1,10 +1,13 @@
 import { ModuleRail } from './components/ModuleRail';
+import { MusicPlayerBar } from './components/MusicPlayerBar';
 import { SettingsModal } from './components/SettingsModal';
 import { TitleBar } from './components/TitleBar';
 import { Toast } from './components/Toast';
 import { DiaryModule } from './modules/diary/DiaryModule';
+import { MusicModule } from './modules/music/MusicModule';
 import { TodoModule } from './modules/todo/TodoModule';
 import { AppStoreProvider, useAppStore } from './store/useAppStore';
+import { MusicPlayerProvider } from './store/useMusicPlayer';
 
 function AppShell() {
   const { activeModule, isLoaded } = useAppStore();
@@ -28,10 +31,14 @@ function AppShell() {
           </div>
         ) : activeModule === 'todo' ? (
           <TodoModule />
-        ) : (
+        ) : activeModule === 'diary' ? (
           <DiaryModule />
+        ) : (
+          <MusicModule />
         )}
       </div>
+
+      <MusicPlayerBar />
 
       <SettingsModal />
       <Toast />
@@ -42,7 +49,9 @@ function AppShell() {
 export function App() {
   return (
     <AppStoreProvider>
-      <AppShell />
+      <MusicPlayerProvider>
+        <AppShell />
+      </MusicPlayerProvider>
     </AppStoreProvider>
   );
 }

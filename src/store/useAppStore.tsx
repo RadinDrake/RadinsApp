@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppData, AppSettings, ModuleId, StorageInfo } from '../types/app';
 import type { DiaryEntry, DiaryMood } from '../types/diary';
+import type { MusicData } from '../types/music';
 import type { ActiveNav, ListColor, PlanStep, PlanTask, SortOption, TaskList } from '../types/todo';
 import {
   createDefaultAppData,
@@ -79,6 +80,10 @@ interface AppStoreValue {
   ) => void;
   deleteDiaryEntry: (date: string) => void;
   setDiaryIncludeTimestamps: (include: boolean) => void;
+
+  // Music persistence operations
+  updateMusicData: (patch: Partial<MusicData>) => void;
+  toggleLikedTrack: (trackId: string) => void;
 
   // Settings & backup
   updateSettings: (patch: Partial<AppSettings>) => void;
@@ -685,6 +690,38 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [persistNext],
   );
 
+  const updateMusicData = useCallback(
+    (patch: Partial<MusicData>) => {
+      persistNext((prev) => ({
+        ...prev,
+        music: {
+          ...prev.music,
+          ...patch,
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const toggleLikedTrack = useCallback(
+    (trackId: string) => {
+      persistNext((prev) => {
+        const exists = prev.music.likedTrackIds.includes(trackId);
+        const likedTrackIds = exists
+          ? prev.music.likedTrackIds.filter((id) => id !== trackId)
+          : [...prev.music.likedTrackIds, trackId];
+        return {
+          ...prev,
+          music: {
+            ...prev.music,
+            likedTrackIds,
+          },
+        };
+      });
+    },
+    [persistNext],
+  );
+
   const updateSettings = useCallback(
     (patch: Partial<AppSettings>) => {
       if (patch.defaultSort) {
@@ -752,6 +789,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       updateDiaryEntry,
       deleteDiaryEntry,
       setDiaryIncludeTimestamps,
+      updateMusicData,
+      toggleLikedTrack,
       updateSettings,
       replaceAllData,
     }),
@@ -789,6 +828,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       updateDiaryEntry,
       deleteDiaryEntry,
       setDiaryIncludeTimestamps,
+      updateMusicData,
+      toggleLikedTrack,
       updateSettings,
       replaceAllData,
     ],

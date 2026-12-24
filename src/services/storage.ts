@@ -1,5 +1,6 @@
 import type { AppData, StorageInfo } from '../types/app';
 import type { DiaryData } from '../types/diary';
+import type { MusicData } from '../types/music';
 
 const LOCAL_STORAGE_KEY = 'radins-app-data-v1';
 
@@ -7,6 +8,18 @@ export function createDefaultDiaryData(): DiaryData {
   return {
     entries: [],
     includeTimestamps: true,
+  };
+}
+
+export function createDefaultMusicData(): MusicData {
+  return {
+    lastTrackId: null,
+    lastPosition: 0,
+    shuffle: false,
+    repeat: 'off',
+    volume: 0.85,
+    muted: false,
+    likedTrackIds: [],
   };
 }
 
@@ -39,6 +52,7 @@ export function createDefaultAppData(): AppData {
       tasks: [],
     },
     diary: createDefaultDiaryData(),
+    music: createDefaultMusicData(),
   };
 }
 
@@ -55,8 +69,8 @@ function isValidRawData(value: unknown): value is Partial<AppData> & Pick<AppDat
 }
 
 /**
- * Ensures older saved files (created before newer life modules like Diary)
- * load cleanly without losing any existing saved plans or settings.
+ * Ensures older saved files (created before newer life modules like Diary or Music)
+ * load cleanly without losing any existing saved plans, diary entries, or settings.
  */
 export function normalizeAppData(raw: Partial<AppData> & Pick<AppData, 'schemaVersion' | 'settings' | 'todo'>): AppData {
   const defaultDiary = createDefaultDiaryData();
@@ -72,12 +86,39 @@ export function normalizeAppData(raw: Partial<AppData> & Pick<AppData, 'schemaVe
         }
       : defaultDiary;
 
+  const defaultMusic = createDefaultMusicData();
+  const rawMusic = raw.music;
+  const music: MusicData =
+    rawMusic && typeof rawMusic === 'object'
+      ? {
+          lastTrackId: typeof rawMusic.lastTrackId === 'string' ? rawMusic.lastTrackId : null,
+          lastPosition:
+            typeof rawMusic.lastPosition === 'number' && Number.isFinite(rawMusic.lastPosition) && rawMusic.lastPosition >= 0
+              ? rawMusic.lastPosition
+              : 0,
+          shuffle: typeof rawMusic.shuffle === 'boolean' ? rawMusic.shuffle : defaultMusic.shuffle,
+          repeat:
+            rawMusic.repeat === 'off' || rawMusic.repeat === 'all' || rawMusic.repeat === 'one'
+              ? rawMusic.repeat
+              : defaultMusic.repeat,
+          volume:
+            typeof rawMusic.volume === 'number' && Number.isFinite(rawMusic.volume)
+              ? Math.max(0, Math.min(1, rawMusic.volume))
+              : defaultMusic.volume,
+          muted: typeof rawMusic.muted === 'boolean' ? rawMusic.muted : defaultMusic.muted,
+          likedTrackIds: Array.isArray(rawMusic.likedTrackIds)
+            ? rawMusic.likedTrackIds.filter((id): id is string => typeof id === 'string')
+            : [],
+        }
+      : defaultMusic;
+
   return {
     schemaVersion: 1,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
     settings: raw.settings,
     todo: raw.todo,
     diary,
+    music,
   };
 }
 

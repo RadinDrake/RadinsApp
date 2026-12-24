@@ -1,8 +1,21 @@
-import { app, BrowserWindow, dialog, ipcMain, Notification, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Notification, protocol, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AppData } from '../src/types/app';
+import { createAudioStreamResponse, resolveSafeTrackPath, scanMusicDirectory } from './music';
 import { FileDataStore, isValidAppData } from './storage';
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'radin-media',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+    },
+  },
+]);
 
 app.setName('RadinsApp');
 if (process.platform === 'win32') {
@@ -17,6 +30,19 @@ function getStore(): FileDataStore {
     store = new FileDataStore(app.getPath('userData'));
   }
   return store;
+}
+
+/**
+ * Resolves the local `music` folder right alongside `electron/` and `src/`
+ * during local execution, or next to the installed executable when packaged.
+ */
+function getMusicDirectory(): string {
+  if (app.isPackaged) {
+    const portableDir = path.join(path.dirname(process.execPath), 'music');
+    if (fs.existsSync(portableDir)) return portableDir;
+    return path.join(app.getPath('userData'), 'music');
+  }
+  return path.resolve(__dirname, '..', 'music');
 }
 
 function getTitleBarOverlayOptions(isDark: boolean) {
@@ -145,6 +171,31 @@ function registerIpcHandlers(): void {
       notification.show();
     }
   });
+
+  ipcMain.handle('music:scan', () => {
+    return scanMusicDirectory(getMusicDirectory());
+  });
+
+  ipcMain.handle('music:openFolder', async () => {
+    const dir = getMusicDirectory();
+    fs.mkdirSync(dir, { recursive: true });
+    await shell.openPath(dir);
+  });
+}
+
+function registerMediaProtocol(): void {
+  protocol.handle('radin-media', (request) => {
+    const url = new URL(request.url);
+    if (url.hostname !== 'track') {
+      return new Response('Not found', { status: 404 });
+    }
+    const encodedId = url.pathname.replace(/^\/+/, '');
+    const resolved = resolveSafeTrackPath(getMusicDirectory(), encodedId);
+    if (!resolved) {
+      return new Response('Track not found', { status: 404 });
+    }
+    return createAudioStreamResponse(resolved, request.headers.get('range'));
+  });
 }
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -159,6 +210,7 @@ if (!gotSingleInstanceLock) {
   });
 
   void app.whenReady().then(() => {
+    registerMediaProtocol();
     registerIpcHandlers();
     createWindow();
 

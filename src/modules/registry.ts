@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { BookOpen, CheckSquare } from 'lucide-react';
+import { BookOpen, CheckSquare, Music } from 'lucide-react';
 import type { ModuleId } from '../types/app';
 
 export interface AppModuleDefinition {
@@ -29,5 +29,12 @@ export const APP_MODULES: AppModuleDefinition[] = [
     shortName: 'Diary',
     description: 'Daily journal that appends new thoughts as your day goes on',
     icon: BookOpen,
+  },
+  {
+    id: 'music',
+    name: 'Offline Music',
+    shortName: 'Music',
+    description: 'Spotify-style offline music player reading from your music folder',
+    icon: Music,
   },
 ];

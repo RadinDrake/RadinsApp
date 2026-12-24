@@ -10,6 +10,8 @@ const api: RadinDesktopApi = {
   importBackup: () => ipcRenderer.invoke('data:import'),
   setTitleBarTheme: (isDark: boolean) => ipcRenderer.invoke('theme:setOverlay', isDark),
   showNotification: (title: string, body: string) => ipcRenderer.invoke('notify:show', title, body),
+  scanMusic: () => ipcRenderer.invoke('music:scan'),
+  openMusicFolder: () => ipcRenderer.invoke('music:openFolder'),
   platform: process.platform,
 };
 

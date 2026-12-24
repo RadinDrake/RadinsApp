@@ -1,9 +1,10 @@
 import type { DiaryData } from './diary';
+import type { MusicData, MusicScanResult } from './music';
 import type { SortOption, TodoData } from './todo';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
-export type ModuleId = 'todo' | 'diary';
+export type ModuleId = 'todo' | 'diary' | 'music';
 
 export interface AppSettings {
   theme: ThemePreference;
@@ -18,6 +19,7 @@ export interface AppData {
   settings: AppSettings;
   todo: TodoData;
   diary: DiaryData;
+  music: MusicData;
 }
 
 export interface StorageInfo {
@@ -35,6 +37,8 @@ export interface RadinDesktopApi {
   importBackup: () => Promise<{ canceled: boolean; data?: AppData; error?: string }>;
   setTitleBarTheme: (isDark: boolean) => Promise<void>;
   showNotification: (title: string, body: string) => Promise<void>;
+  scanMusic: () => Promise<MusicScanResult>;
+  openMusicFolder: () => Promise<void>;
   platform: string;
 }
 
