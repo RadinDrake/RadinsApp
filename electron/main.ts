@@ -37,7 +37,7 @@ function createWindow(): void {
     minHeight: 620,
     title: "Radin's App",
     backgroundColor: '#f3f3f3',
-    show: false,
+    show: true,
     ...(isWindows
       ? {
           titleBarStyle: 'hidden' as const,
@@ -54,6 +54,7 @@ function createWindow(): void {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show();
+    mainWindow?.focus();
   });
 
   mainWindow.on('closed', () => {
