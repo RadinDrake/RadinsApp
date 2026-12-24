@@ -4,6 +4,7 @@ import { useAppStore } from '../store/useAppStore';
 
 export function TitleBar() {
   const {
+    activeModule,
     searchQuery,
     setSearchQuery,
     saveStatus,
@@ -68,8 +69,12 @@ export function TitleBar() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search plans, notes, or steps... (Ctrl+K)"
-            aria-label="Search plans"
+            placeholder={
+              activeModule === 'diary'
+                ? 'Search diary entries... (Ctrl+K)'
+                : 'Search plans, notes, or steps... (Ctrl+K)'
+            }
+            aria-label={activeModule === 'diary' ? 'Search diary entries' : 'Search plans'}
             className="w-full bg-transparent text-xs outline-none placeholder:text-[var(--win-text-tertiary)]"
             style={{ color: 'var(--win-text-primary)' }}
           />

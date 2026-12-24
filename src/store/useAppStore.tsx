@@ -1,8 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppData, AppSettings, ModuleId, StorageInfo } from '../types/app';
+import type { DiaryEntry, DiaryMood } from '../types/diary';
 import type { ActiveNav, ListColor, PlanStep, PlanTask, SortOption, TaskList } from '../types/todo';
-import { createDefaultAppData, getStorageInfo, loadAppData, saveAppData } from '../services/storage';
+import {
+  createDefaultAppData,
+  getStorageInfo,
+  loadAppData,
+  normalizeAppData,
+  saveAppData,
+} from '../services/storage';
 import { parseDeadline } from '../utils/deadlines';
+import { appendDiaryText } from '../utils/diary';
 
 export type SaveStatus = 'loading' | 'saving' | 'saved' | 'error';
 
@@ -63,6 +71,15 @@ interface AppStoreValue {
   renameList: (listId: string, name: string, color?: ListColor) => void;
   deleteList: (listId: string) => void;
 
+  // Diary operations
+  appendToDiary: (date: string, text: string) => void;
+  updateDiaryEntry: (
+    date: string,
+    patch: Partial<{ title: string; content: string; mood: DiaryMood }>,
+  ) => void;
+  deleteDiaryEntry: (date: string) => void;
+  setDiaryIncludeTimestamps: (include: boolean) => void;
+
   // Settings & backup
   updateSettings: (patch: Partial<AppSettings>) => void;
   replaceAllData: (nextData: AppData) => void;
@@ -89,10 +106,15 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
 
-  const [activeModule, setActiveModule] = useState<ModuleId>('todo');
+  const [activeModule, setActiveModuleState] = useState<ModuleId>('todo');
   const [activeNav, setActiveNav] = useState<ActiveNav>({ kind: 'smart', view: 'deadlines' });
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const setActiveModule = useCallback((moduleId: ModuleId) => {
+    setActiveModuleState(moduleId);
+    setSearchQuery('');
+  }, []);
   const [sortBy, setSortBy] = useState<SortOption>('deadline');
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [systemDark, setSystemDark] = useState<boolean>(getSystemIsDark);
@@ -524,6 +546,145 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [activeNav, data.todo.lists, persistNext, showToast],
   );
 
+  const appendToDiary = useCallback(
+    (date: string, text: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      const nowIso = new Date().toISOString();
+      const nowDate = new Date();
+
+      persistNext((prev) => {
+        const existing = prev.diary.entries.find((e) => e.date === date);
+        const includeTimestamp = prev.diary.includeTimestamps;
+
+        if (existing) {
+          const updated: DiaryEntry = {
+            ...existing,
+            content: appendDiaryText(existing.content, clean, {
+              includeTimestamp,
+              now: nowDate,
+            }),
+            additionsCount: existing.additionsCount + 1,
+            updatedAt: nowIso,
+          };
+          return {
+            ...prev,
+            diary: {
+              ...prev.diary,
+              entries: prev.diary.entries.map((e) => (e.date === date ? updated : e)),
+            },
+          };
+        }
+
+        const created: DiaryEntry = {
+          id: makeId('diary'),
+          date,
+          title: '',
+          content: appendDiaryText('', clean, { includeTimestamp, now: nowDate }),
+          mood: null,
+          additionsCount: 1,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+
+        return {
+          ...prev,
+          diary: {
+            ...prev.diary,
+            entries: [created, ...prev.diary.entries],
+          },
+        };
+      });
+    },
+    [persistNext],
+  );
+
+  const updateDiaryEntry = useCallback(
+    (date: string, patch: Partial<{ title: string; content: string; mood: DiaryMood }>) => {
+      const nowIso = new Date().toISOString();
+      persistNext((prev) => {
+        const existing = prev.diary.entries.find((e) => e.date === date);
+        if (existing) {
+          const updated: DiaryEntry = {
+            ...existing,
+            ...patch,
+            updatedAt: nowIso,
+          };
+          return {
+            ...prev,
+            diary: {
+              ...prev.diary,
+              entries: prev.diary.entries.map((e) => (e.date === date ? updated : e)),
+            },
+          };
+        }
+
+        const created: DiaryEntry = {
+          id: makeId('diary'),
+          date,
+          title: patch.title ?? '',
+          content: patch.content ?? '',
+          mood: patch.mood ?? null,
+          additionsCount: patch.content?.trim() ? 1 : 0,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+
+        return {
+          ...prev,
+          diary: {
+            ...prev.diary,
+            entries: [created, ...prev.diary.entries],
+          },
+        };
+      });
+    },
+    [persistNext],
+  );
+
+  const deleteDiaryEntry = useCallback(
+    (date: string) => {
+      const deleted = data.diary.entries.find((e) => e.date === date);
+      if (!deleted) return;
+
+      persistNext((prev) => ({
+        ...prev,
+        diary: {
+          ...prev.diary,
+          entries: prev.diary.entries.filter((e) => e.date !== date),
+        },
+      }));
+
+      showToast(`Deleted diary entry for ${date}`, {
+        label: 'Undo',
+        onAction: () => {
+          persistNext((prev) => ({
+            ...prev,
+            diary: {
+              ...prev.diary,
+              entries: [deleted, ...prev.diary.entries.filter((e) => e.date !== date)],
+            },
+          }));
+          dismissToast();
+        },
+      });
+    },
+    [data.diary.entries, dismissToast, persistNext, showToast],
+  );
+
+  const setDiaryIncludeTimestamps = useCallback(
+    (include: boolean) => {
+      persistNext((prev) => ({
+        ...prev,
+        diary: {
+          ...prev.diary,
+          includeTimestamps: include,
+        },
+      }));
+    },
+    [persistNext],
+  );
+
   const updateSettings = useCallback(
     (patch: Partial<AppSettings>) => {
       if (patch.defaultSort) {
@@ -542,9 +703,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
 
   const replaceAllData = useCallback(
     (nextData: AppData) => {
+      const normalized = normalizeAppData(nextData);
       setSelectedTaskId(null);
-      setSortBy(nextData.settings.defaultSort);
-      persistNext(() => nextData);
+      setSortBy(normalized.settings.defaultSort);
+      persistNext(() => normalized);
       showToast('Backup restored and saved');
     },
     [persistNext, showToast],
@@ -586,6 +748,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       addList,
       renameList,
       deleteList,
+      appendToDiary,
+      updateDiaryEntry,
+      deleteDiaryEntry,
+      setDiaryIncludeTimestamps,
       updateSettings,
       replaceAllData,
     }),
@@ -596,6 +762,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       lastSavedAt,
       storageInfo,
       activeModule,
+      setActiveModule,
       activeNav,
       selectedTaskId,
       searchQuery,
@@ -618,6 +785,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       addList,
       renameList,
       deleteList,
+      appendToDiary,
+      updateDiaryEntry,
+      deleteDiaryEntry,
+      setDiaryIncludeTimestamps,
       updateSettings,
       replaceAllData,
     ],

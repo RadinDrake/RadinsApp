@@ -2,6 +2,7 @@ import { ModuleRail } from './components/ModuleRail';
 import { SettingsModal } from './components/SettingsModal';
 import { TitleBar } from './components/TitleBar';
 import { Toast } from './components/Toast';
+import { DiaryModule } from './modules/diary/DiaryModule';
 import { TodoModule } from './modules/todo/TodoModule';
 import { AppStoreProvider, useAppStore } from './store/useAppStore';
 
@@ -23,11 +24,13 @@ function AppShell() {
             className="flex-1 flex items-center justify-center text-xs"
             style={{ color: 'var(--win-text-secondary)' }}
           >
-            Loading your saved plans...
+            Loading your saved data...
           </div>
         ) : activeModule === 'todo' ? (
           <TodoModule />
-        ) : null}
+        ) : (
+          <DiaryModule />
+        )}
       </div>
 
       <SettingsModal />

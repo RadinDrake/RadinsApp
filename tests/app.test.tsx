@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/App';
@@ -94,5 +94,47 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     const searchInput = screen.getByLabelText('Search plans');
     await user.type(searchInput, 'Run 5km');
     expect(await screen.findByText('Run 5km')).toBeInTheDocument();
+  });
+
+  it('switches to Diary module, saves an entry, and appends new writing on return across sessions', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<App />);
+
+    await screen.findByLabelText('New plan title');
+
+    // Switch to Diary section in left module rail
+    await user.click(screen.getByRole('button', { name: 'Diary' }));
+
+    const writer = await screen.findByLabelText('Write diary addition');
+    await user.type(writer, 'Woke up early and planned my day.');
+    await user.click(screen.getByRole('button', { name: 'Save Entry' }));
+
+    const savedCard1 = screen.getByLabelText('Saved diary text');
+    expect(await within(savedCard1).findByText('Woke up early and planned my day.')).toBeInTheDocument();
+
+    // Simulate closing the app and coming back later
+    unmount();
+    render(<App />);
+
+    await screen.findByLabelText('New plan title');
+    await user.click(screen.getByRole('button', { name: 'Diary' }));
+
+    // Earlier text is still there
+    const savedCard2 = screen.getByLabelText('Saved diary text');
+    expect(await within(savedCard2).findByText('Woke up early and planned my day.')).toBeInTheDocument();
+
+    // Write a second part — it should append onto the earlier text
+    const returnWriter = screen.getByLabelText('Write diary addition');
+    await user.type(returnWriter, 'Had a great afternoon walk.');
+    await user.click(screen.getByRole('button', { name: 'Add to Diary' }));
+
+    expect(within(savedCard2).getByText('Woke up early and planned my day.')).toBeInTheDocument();
+    expect(await within(savedCard2).findByText('Had a great afternoon walk.')).toBeInTheDocument();
+
+    const persisted = JSON.parse(window.localStorage.getItem('radins-app-data-v1') ?? '{}');
+    expect(persisted.diary.entries).toHaveLength(1);
+    expect(persisted.diary.entries[0].content).toContain('Woke up early and planned my day.');
+    expect(persisted.diary.entries[0].content).toContain('Had a great afternoon walk.');
+    expect(persisted.diary.entries[0].additionsCount).toBe(2);
   });
 });

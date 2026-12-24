@@ -1,6 +1,14 @@
 import type { AppData, StorageInfo } from '../types/app';
+import type { DiaryData } from '../types/diary';
 
 const LOCAL_STORAGE_KEY = 'radins-app-data-v1';
+
+export function createDefaultDiaryData(): DiaryData {
+  return {
+    entries: [],
+    includeTimestamps: true,
+  };
+}
 
 export function createDefaultAppData(): AppData {
   const now = new Date().toISOString();
@@ -30,10 +38,11 @@ export function createDefaultAppData(): AppData {
       ],
       tasks: [],
     },
+    diary: createDefaultDiaryData(),
   };
 }
 
-function isValidData(value: unknown): value is AppData {
+function isValidRawData(value: unknown): value is Partial<AppData> & Pick<AppData, 'schemaVersion' | 'settings' | 'todo'> {
   if (!value || typeof value !== 'object') return false;
   const candidate = value as Partial<AppData>;
   return (
@@ -45,11 +54,38 @@ function isValidData(value: unknown): value is AppData {
   );
 }
 
+/**
+ * Ensures older saved files (created before newer life modules like Diary)
+ * load cleanly without losing any existing saved plans or settings.
+ */
+export function normalizeAppData(raw: Partial<AppData> & Pick<AppData, 'schemaVersion' | 'settings' | 'todo'>): AppData {
+  const defaultDiary = createDefaultDiaryData();
+  const rawDiary = raw.diary;
+  const diary: DiaryData =
+    rawDiary && typeof rawDiary === 'object' && Array.isArray(rawDiary.entries)
+      ? {
+          entries: rawDiary.entries,
+          includeTimestamps:
+            typeof rawDiary.includeTimestamps === 'boolean'
+              ? rawDiary.includeTimestamps
+              : defaultDiary.includeTimestamps,
+        }
+      : defaultDiary;
+
+  return {
+    schemaVersion: 1,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
+    settings: raw.settings,
+    todo: raw.todo,
+    diary,
+  };
+}
+
 export async function loadAppData(): Promise<AppData> {
   if (window.radinApi) {
     const loaded = await window.radinApi.loadData();
-    if (loaded && isValidData(loaded)) {
-      return loaded;
+    if (loaded && isValidRawData(loaded)) {
+      return normalizeAppData(loaded);
     }
     const defaults = createDefaultAppData();
     await window.radinApi.saveData(defaults);
@@ -60,8 +96,8 @@ export async function loadAppData(): Promise<AppData> {
     const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
-      if (isValidData(parsed)) {
-        return parsed;
+      if (isValidRawData(parsed)) {
+        return normalizeAppData(parsed);
       }
     }
   } catch {

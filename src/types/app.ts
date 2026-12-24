@@ -1,8 +1,9 @@
+import type { DiaryData } from './diary';
 import type { SortOption, TodoData } from './todo';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
-export type ModuleId = 'todo';
+export type ModuleId = 'todo' | 'diary';
 
 export interface AppSettings {
   theme: ThemePreference;
@@ -16,6 +17,7 @@ export interface AppData {
   updatedAt: string;
   settings: AppSettings;
   todo: TodoData;
+  diary: DiaryData;
 }
 
 export interface StorageInfo {

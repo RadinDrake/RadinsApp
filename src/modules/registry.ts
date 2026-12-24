@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { CheckSquare } from 'lucide-react';
+import { BookOpen, CheckSquare } from 'lucide-react';
 import type { ModuleId } from '../types/app';
 
 export interface AppModuleDefinition {
@@ -22,5 +22,12 @@ export const APP_MODULES: AppModuleDefinition[] = [
     shortName: 'Plans',
     description: 'Checklists, work plans, and deadlines',
     icon: CheckSquare,
+  },
+  {
+    id: 'diary',
+    name: 'Daily Diary',
+    shortName: 'Diary',
+    description: 'Daily journal that appends new thoughts as your day goes on',
+    icon: BookOpen,
   },
 ];
