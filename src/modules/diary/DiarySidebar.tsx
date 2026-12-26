@@ -63,9 +63,9 @@ export function DiarySidebar({ selectedDate, onSelectDate }: DiarySidebarProps) 
           onClick={() => onSelectDate(todayStr)}
           className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
           style={{
-            backgroundColor: selectedDate === todayStr ? '#0067c0' : 'var(--win-bg-card)',
+            backgroundColor: selectedDate === todayStr ? '#e95420' : 'var(--win-bg-card)',
             color: selectedDate === todayStr ? '#ffffff' : 'var(--win-text-primary)',
-            border: selectedDate === todayStr ? '1px solid #0067c0' : '1px solid var(--win-border-strong)',
+            border: selectedDate === todayStr ? '1px solid #e95420' : '1px solid var(--win-border-strong)',
           }}
         >
           <span className="inline-flex items-center gap-2">

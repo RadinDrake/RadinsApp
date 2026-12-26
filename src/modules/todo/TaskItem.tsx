@@ -49,8 +49,8 @@ export function TaskItem({ task, list, showListBadge = true }: TaskItemProps) {
         aria-label={task.completed ? `Mark "${task.title}" incomplete` : `Complete "${task.title}"`}
         className="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
         style={{
-          borderColor: task.completed ? '#0067c0' : 'var(--win-text-tertiary)',
-          backgroundColor: task.completed ? '#0067c0' : 'transparent',
+          borderColor: task.completed ? '#e95420' : 'var(--win-text-tertiary)',
+          backgroundColor: task.completed ? '#e95420' : 'transparent',
           color: '#ffffff',
         }}
       >

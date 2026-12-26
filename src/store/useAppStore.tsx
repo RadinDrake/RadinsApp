@@ -190,7 +190,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const resolvedTheme: 'light' | 'dark' =
     data.settings.theme === 'system' ? (systemDark ? 'dark' : 'light') : data.settings.theme;
 
-  // Apply dark class to root & sync Electron Windows titlebar overlay
+  // Apply dark class to root & sync Electron GTK native theme
   useEffect(() => {
     const isDark = resolvedTheme === 'dark';
     document.documentElement.classList.toggle('dark', isDark);

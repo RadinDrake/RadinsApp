@@ -181,8 +181,8 @@ describe("Radin's App - Plans & Deadlines integration", () => {
       }),
       getStorageInfo: vi.fn(async () => ({
         isDesktop: true,
-        filePath: 'C:\\mock\\radins-app-data.json',
-        directory: 'C:\\mock',
+        filePath: '/home/radin/.config/RadinsApp/radins-app-data.json',
+        directory: '/home/radin/.config/RadinsApp',
       })),
       openDataFolder: vi.fn(async () => {}),
       exportBackup: vi.fn(async () => ({ canceled: true })),
@@ -190,11 +190,11 @@ describe("Radin's App - Plans & Deadlines integration", () => {
       setTitleBarTheme: vi.fn(async () => {}),
       showNotification: vi.fn(async () => {}),
       scanMusic: vi.fn(async () => ({
-        folderPath: 'C:\\mock\\music',
+        folderPath: '/home/radin/RadinsApp/music',
         tracks: mockTracks,
       })),
       openMusicFolder: vi.fn(async () => {}),
-      platform: 'win32',
+      platform: 'linux',
     };
 
     const { unmount } = render(<App />);

@@ -143,7 +143,7 @@ export function TaskComposer() {
           type="submit"
           disabled={!title.trim()}
           className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity disabled:opacity-40 cursor-pointer shrink-0"
-          style={{ backgroundColor: '#0067c0' }}
+          style={{ backgroundColor: '#e95420' }}
         >
           Save Plan
         </button>

@@ -81,7 +81,7 @@ export function SettingsModal() {
   };
 
   const themes: { id: ThemePreference; label: string; icon: typeof Sun }[] = [
-    { id: 'system', label: 'Windows Default', icon: Monitor },
+    { id: 'system', label: 'Ubuntu Default', icon: Monitor },
     { id: 'light', label: 'Light', icon: Sun },
     { id: 'dark', label: 'Dark', icon: Moon },
   ];
@@ -197,7 +197,7 @@ export function SettingsModal() {
             >
               <div>
                 <div className="text-xs font-medium" style={{ color: 'var(--win-text-primary)' }}>
-                  Windows deadline notifications
+                  Desktop deadline notifications
                 </div>
                 <div className="text-[11px]" style={{ color: 'var(--win-text-secondary)' }}>
                   Notify 15 minutes before a timed deadline arrives
@@ -207,7 +207,7 @@ export function SettingsModal() {
                 type="checkbox"
                 checked={data.settings.deadlineNotifications}
                 onChange={(e) => updateSettings({ deadlineNotifications: e.target.checked })}
-                className="w-4 h-4 accent-[#0067c0]"
+                className="w-4 h-4 accent-[#e95420]"
               />
             </label>
           </section>

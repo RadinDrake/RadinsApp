@@ -383,7 +383,7 @@ export function MusicPlayerProvider({ children }: { children: React.ReactNode })
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [togglePlayPause]);
 
-  // Windows 11 hardware media keys & taskbar overlay integration
+  // Linux MPRIS / desktop media keys integration
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
     const ms = navigator.mediaSession;

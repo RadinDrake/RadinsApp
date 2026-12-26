@@ -145,13 +145,13 @@ export function TodoModule() {
           activeTasks.length + completedTasks.length === 1 ? '' : 's'
         }`,
         icon: Inbox,
-        accent: '#0067c0',
+        accent: '#e95420',
       };
     }
 
     if (activeNav.kind === 'list') {
       const list = listMap.get(activeNav.listId);
-      const color = list ? LIST_COLORS[list.color]?.dot ?? '#0067c0' : '#0067c0';
+      const color = list ? LIST_COLORS[list.color]?.dot ?? '#e95420' : '#e95420';
       return {
         title: list?.name ?? 'List',
         subtitle: `${activeTasks.length} active plan${activeTasks.length === 1 ? '' : 's'}`,
@@ -166,7 +166,7 @@ export function TodoModule() {
           title: 'Deadlines & Plans',
           subtitle: 'Every saved plan with a deadline, grouped by urgency',
           icon: CalendarClock,
-          accent: '#0067c0',
+          accent: '#e95420',
         };
       case 'my-day':
         return {
@@ -297,7 +297,7 @@ export function TodoModule() {
                   {
                     label: 'Upcoming',
                     value: deadlineStats.upcoming,
-                    accent: '#0067c0',
+                    accent: '#e95420',
                   },
                   {
                     label: 'Completed',

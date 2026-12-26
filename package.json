@@ -1,19 +1,22 @@
 {
   "name": "radins-app",
   "version": "1.0.0",
-  "description": "Radin's App - Modular Windows 11 daily life hub starting with Plans & Deadlines",
+  "description": "Radin's App - Modular Ubuntu desktop daily life hub (Plans & Deadlines, Daily Diary, Offline Music)",
   "main": "dist-electron/main.js",
   "private": true,
   "scripts": {
     "dev": "concurrently -k \"npm:dev:vite\" \"npm:dev:electron\"",
     "dev:vite": "vite",
-    "dev:electron": "wait-on http://localhost:5173 && npm run build:electron && electron . --dev",
+    "dev:electron": "wait-on http://localhost:5173 && npm run build:electron && electron --no-sandbox --ozone-platform-hint=auto . --dev",
     "build:electron": "esbuild electron/main.ts --bundle --platform=node --target=node20 --external:electron --outfile=dist-electron/main.js && esbuild electron/preload.ts --bundle --platform=node --target=node20 --external:electron --outfile=dist-electron/preload.js",
     "build:web": "tsc --noEmit && vite build",
     "build": "npm run build:web && npm run build:electron",
-    "start": "npm run build && electron .",
-    "package:win": "npm run build && electron-builder --win --dir",
-    "dist:win": "npm run build && electron-builder --win",
+    "start": "npm run build && electron --no-sandbox --ozone-platform-hint=auto .",
+    "package:linux": "npm run build && electron-builder --linux --dir",
+    "dist:linux": "npm run build && electron-builder --linux",
+    "dist:deb": "npm run build && electron-builder --linux deb",
+    "dist:appimage": "npm run build && electron-builder --linux AppImage",
+    "install:desktop": "bash scripts/install-desktop-entry.sh",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit"
@@ -51,19 +54,23 @@
     },
     "files": [
       "dist/**/*",
-      "dist-electron/**/*"
+      "dist-electron/**/*",
+      "assets/icon.png"
     ],
-    "win": {
+    "linux": {
       "target": [
-        "nsis",
-        "portable"
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+        "deb",
+        "AppImage"
+      ],
+      "icon": "assets/icon.png",
+      "category": "Utility",
+      "executableName": "radins-app",
+      "desktop": {
+        "Name": "Radin's App",
+        "Comment": "All-in-one daily personal hub: Plans & Deadlines, Daily Diary, and Offline Music",
+        "Categories": "Utility;Office;Audio;",
+        "StartupWMClass": "radins-app"
+      }
     }
   }
 }

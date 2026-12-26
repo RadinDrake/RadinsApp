@@ -27,15 +27,13 @@ export function TitleBar() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const isDesktopWin = typeof window !== 'undefined' && window.radinApi?.platform === 'win32';
-
   const savedTimeText = lastSavedAt
     ? new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     : null;
 
   return (
     <header
-      className="app-drag h-11 shrink-0 flex items-center justify-between px-3 border-b select-none"
+      className="h-11 shrink-0 flex items-center justify-between px-3 border-b select-none"
       style={{
         backgroundColor: 'var(--win-bg-canvas)',
         borderColor: 'var(--win-border)',
@@ -45,19 +43,28 @@ export function TitleBar() {
       <div className="flex items-center gap-2.5 pl-1 min-w-[180px]">
         <div
           className="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold text-white shadow-xs"
-          style={{ backgroundColor: '#0067c0' }}
+          style={{ background: 'linear-gradient(135deg, #e95420 0%, #77216f 100%)' }}
         >
           R
         </div>
         <span className="text-[13px] font-semibold tracking-tight" style={{ color: 'var(--win-text-primary)' }}>
           Radin&apos;s App
         </span>
+        <span
+          className="text-[10px] font-medium px-1.5 py-0.5 rounded"
+          style={{
+            backgroundColor: 'var(--win-accent-soft)',
+            color: 'var(--win-accent)',
+          }}
+        >
+          Ubuntu
+        </span>
       </div>
 
       {/* Center: Global search */}
-      <div className="app-no-drag flex-1 max-w-md mx-4">
+      <div className="flex-1 max-w-md mx-4">
         <div
-          className="flex items-center gap-2 h-7.5 px-2.5 rounded-md border transition-colors focus-within:ring-2 focus-within:ring-[#0067c0]/35"
+          className="flex items-center gap-2 h-7.5 px-2.5 rounded-md border transition-colors focus-within:ring-2 focus-within:ring-[#e95420]/35"
           style={{
             backgroundColor: 'var(--win-bg-card)',
             borderColor: 'var(--win-border-strong)',
@@ -100,11 +107,8 @@ export function TitleBar() {
         </div>
       </div>
 
-      {/* Right: Save status + quick theme toggle + space for Windows native overlay buttons */}
-      <div
-        className="app-no-drag flex items-center gap-2"
-        style={{ paddingRight: isDesktopWin ? '138px' : '4px' }}
-      >
+      {/* Right: Save status + quick theme toggle */}
+      <div className="flex items-center gap-2 pr-1">
         <div
           className="flex items-center gap-1.5 text-[11px] px-2 py-1 rounded-md"
           style={{

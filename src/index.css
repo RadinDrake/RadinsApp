@@ -3,35 +3,35 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --win-bg-canvas: #f3f3f3;
-  --win-bg-layer: #fbfbfb;
+  --win-bg-canvas: #f6f5f4;
+  --win-bg-layer: #fafafa;
   --win-bg-card: #ffffff;
   --win-bg-subtle: rgba(0, 0, 0, 0.035);
-  --win-bg-hover: rgba(0, 0, 0, 0.055);
+  --win-bg-hover: rgba(0, 0, 0, 0.06);
   --win-border: rgba(0, 0, 0, 0.08);
   --win-border-strong: rgba(0, 0, 0, 0.14);
-  --win-text-primary: #1a1a1a;
-  --win-text-secondary: #5c5c5c;
-  --win-text-tertiary: #808080;
-  --win-accent: #0067c0;
-  --win-accent-hover: #005a9e;
-  --win-accent-soft: rgba(0, 103, 192, 0.1);
+  --win-text-primary: #1d1d1f;
+  --win-text-secondary: #5c5c60;
+  --win-text-tertiary: #7d7d82;
+  --win-accent: #e95420;
+  --win-accent-hover: #c74316;
+  --win-accent-soft: rgba(233, 84, 32, 0.11);
 }
 
 .dark {
-  --win-bg-canvas: #1c1c1e;
-  --win-bg-layer: #242427;
-  --win-bg-card: #2c2c30;
+  --win-bg-canvas: #1e1e1e;
+  --win-bg-layer: #262626;
+  --win-bg-card: #303030;
   --win-bg-subtle: rgba(255, 255, 255, 0.045);
-  --win-bg-hover: rgba(255, 255, 255, 0.08);
+  --win-bg-hover: rgba(255, 255, 255, 0.085);
   --win-border: rgba(255, 255, 255, 0.08);
   --win-border-strong: rgba(255, 255, 255, 0.16);
-  --win-text-primary: #f5f5f7;
-  --win-text-secondary: #b3b3ba;
-  --win-text-tertiary: #85858f;
-  --win-accent: #4cc2ff;
-  --win-accent-hover: #70ceff;
-  --win-accent-soft: rgba(76, 194, 255, 0.14);
+  --win-text-primary: #f6f5f4;
+  --win-text-secondary: #b8b8be;
+  --win-text-tertiary: #8c8c94;
+  --win-accent: #f47442;
+  --win-accent-hover: #ff8b5c;
+  --win-accent-soft: rgba(244, 116, 66, 0.16);
 }
 
 html,
@@ -40,21 +40,17 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
-  font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-family: "Ubuntu", "Cantarell", "Noto Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--win-bg-canvas);
   color: var(--win-text-primary);
   -webkit-font-smoothing: antialiased;
 }
 
-.app-drag {
-  -webkit-app-region: drag;
+.font-mono {
+  font-family: "Ubuntu Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.app-no-drag {
-  -webkit-app-region: no-drag;
-}
-
-/* Windows 11 style slim scrollbars */
+/* GNOME / Ubuntu style slim scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -65,12 +61,12 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(128, 128, 128, 0.28);
+  background: rgba(128, 128, 128, 0.3);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(128, 128, 128, 0.45);
+  background: rgba(128, 128, 128, 0.48);
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator,

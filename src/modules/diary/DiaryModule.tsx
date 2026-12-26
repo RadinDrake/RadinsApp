@@ -307,7 +307,7 @@ export function DiaryModule() {
                         type="button"
                         onClick={handleSaveFullEdit}
                         className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-semibold text-white cursor-pointer"
-                        style={{ backgroundColor: '#0067c0' }}
+                        style={{ backgroundColor: '#e95420' }}
                       >
                         <Check className="w-3.5 h-3.5" />
                         <span>Save Changes</span>
@@ -437,27 +437,27 @@ export function DiaryModule() {
                     className="inline-flex items-center gap-2 text-xs cursor-pointer"
                     style={{ color: 'var(--win-text-secondary)' }}
                   >
-                    <input
-                      type="checkbox"
-                      checked={data.diary.includeTimestamps}
-                      onChange={(e) => setDiaryIncludeTimestamps(e.target.checked)}
-                      className="w-3.5 h-3.5 accent-[#0067c0]"
-                    />
-                    <span>Add time stamp to each part</span>
-                  </label>
+                      <input
+                        type="checkbox"
+                        checked={data.diary.includeTimestamps}
+                        onChange={(e) => setDiaryIncludeTimestamps(e.target.checked)}
+                        className="w-3.5 h-3.5 accent-[#e95420]"
+                      />
+                      <span>Add time stamp to each part</span>
+                    </label>
 
-                  <div className="flex items-center gap-3">
-                    {draftWords > 0 && (
-                      <span className="text-[11px] tabular-nums" style={{ color: 'var(--win-text-tertiary)' }}>
-                        +{draftWords} {draftWords === 1 ? 'word' : 'words'}
-                      </span>
-                    )}
-                    <button
-                      type="submit"
-                      disabled={!draftAddition.trim()}
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity disabled:opacity-40 cursor-pointer"
-                      style={{ backgroundColor: '#0067c0' }}
-                    >
+                    <div className="flex items-center gap-3">
+                      {draftWords > 0 && (
+                        <span className="text-[11px] tabular-nums" style={{ color: 'var(--win-text-tertiary)' }}>
+                          +{draftWords} {draftWords === 1 ? 'word' : 'words'}
+                        </span>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={!draftAddition.trim()}
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity disabled:opacity-40 cursor-pointer"
+                        style={{ backgroundColor: '#e95420' }}
+                      >
                       <PlusCircle className="w-3.5 h-3.5" />
                       <span>{hasContent ? 'Add to Diary' : 'Save Entry'}</span>
                     </button>

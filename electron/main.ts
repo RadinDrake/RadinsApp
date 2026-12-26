@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Notification, protocol, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, Notification, protocol, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AppData } from '../src/types/app';
@@ -18,9 +18,6 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 app.setName('RadinsApp');
-if (process.platform === 'win32') {
-  app.setAppUserModelId('com.radin.radinsapp');
-}
 
 let mainWindow: BrowserWindow | null = null;
 let store: FileDataStore | null = null;
@@ -33,28 +30,36 @@ function getStore(): FileDataStore {
 }
 
 /**
- * Resolves the local `music` folder right alongside `electron/` and `src/`
- * during local execution, or next to the installed executable when packaged.
+ * Resolves the offline `music` folder:
+ * - Local repo (`npm start` / `npm run dev`): `<repo>/music` right next to `electron/` and `src/`.
+ * - AppImage: `music/` next to the AppImage if present, otherwise `~/Music/RadinsApp`.
+ * - Installed `.deb`: `~/Music/RadinsApp` (writable on Linux without root permissions).
  */
 function getMusicDirectory(): string {
   if (app.isPackaged) {
-    const portableDir = path.join(path.dirname(process.execPath), 'music');
-    if (fs.existsSync(portableDir)) return portableDir;
-    return path.join(app.getPath('userData'), 'music');
+    if (process.env.APPIMAGE) {
+      const besideAppImage = path.join(path.dirname(process.env.APPIMAGE), 'music');
+      if (fs.existsSync(besideAppImage)) return besideAppImage;
+    }
+    try {
+      return path.join(app.getPath('music'), 'RadinsApp');
+    } catch {
+      return path.join(app.getPath('userData'), 'music');
+    }
   }
   return path.resolve(__dirname, '..', 'music');
 }
 
-function getTitleBarOverlayOptions(isDark: boolean) {
-  return {
-    color: isDark ? '#1c1c1e' : '#f3f3f3',
-    symbolColor: isDark ? '#f4f4f5' : '#18181b',
-    height: 44,
-  };
+function getIconPath(): string | undefined {
+  const candidate = path.join(__dirname, '..', 'assets', 'icon.png');
+  return fs.existsSync(candidate) ? candidate : undefined;
 }
 
 function createWindow(): void {
-  const isWindows = process.platform === 'win32';
+  Menu.setApplicationMenu(null);
+
+  const isDark = nativeTheme.shouldUseDarkColors;
+  const iconPath = getIconPath();
 
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -62,14 +67,10 @@ function createWindow(): void {
     minWidth: 920,
     minHeight: 620,
     title: "Radin's App",
-    backgroundColor: '#f3f3f3',
+    backgroundColor: isDark ? '#1e1e1e' : '#f6f5f4',
+    autoHideMenuBar: true,
     show: true,
-    ...(isWindows
-      ? {
-          titleBarStyle: 'hidden' as const,
-          titleBarOverlay: getTitleBarOverlayOptions(false),
-        }
-      : {}),
+    ...(iconPath ? { icon: iconPath } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -87,7 +88,9 @@ function createWindow(): void {
     mainWindow = null;
   });
 
-  const devUrl = process.env.VITE_DEV_SERVER_URL || (process.argv.includes('--dev') ? 'http://localhost:5173' : undefined);
+  const devUrl =
+    process.env.VITE_DEV_SERVER_URL ||
+    (process.argv.includes('--dev') ? 'http://localhost:5173' : undefined);
   if (devUrl) {
     void mainWindow.loadURL(devUrl);
   } else {
@@ -148,7 +151,7 @@ function registerIpcHandlers(): void {
       const raw = fs.readFileSync(result.filePaths[0], 'utf-8');
       const parsed: unknown = JSON.parse(raw);
       if (!isValidAppData(parsed)) {
-        return { canceled: false, error: 'Selected file is not a valid Radin\'s App backup.' };
+        return { canceled: false, error: "Selected file is not a valid Radin's App backup." };
       }
       getStore().save(parsed);
       return { canceled: false, data: parsed };
@@ -158,16 +161,19 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('theme:setOverlay', (_event, isDark: boolean) => {
+    nativeTheme.themeSource = isDark ? 'dark' : 'light';
     if (!mainWindow) return;
-    mainWindow.setBackgroundColor(isDark ? '#1c1c1e' : '#f3f3f3');
-    if (process.platform === 'win32' && typeof mainWindow.setTitleBarOverlay === 'function') {
-      mainWindow.setTitleBarOverlay(getTitleBarOverlayOptions(isDark));
-    }
+    mainWindow.setBackgroundColor(isDark ? '#1e1e1e' : '#f6f5f4');
   });
 
   ipcMain.handle('notify:show', (_event, title: string, body: string) => {
     if (Notification.isSupported()) {
-      const notification = new Notification({ title, body });
+      const iconPath = getIconPath();
+      const notification = new Notification({
+        title,
+        body,
+        ...(iconPath ? { icon: iconPath } : {}),
+      });
       notification.show();
     }
   });

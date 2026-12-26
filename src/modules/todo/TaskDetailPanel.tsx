@@ -144,8 +144,8 @@ export function TaskDetailPanel() {
               aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
               className="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 cursor-pointer"
               style={{
-                borderColor: task.completed ? '#0067c0' : 'var(--win-text-tertiary)',
-                backgroundColor: task.completed ? '#0067c0' : 'transparent',
+                borderColor: task.completed ? '#e95420' : 'var(--win-text-tertiary)',
+                backgroundColor: task.completed ? '#e95420' : 'transparent',
                 color: '#ffffff',
               }}
             >
@@ -202,8 +202,8 @@ export function TaskDetailPanel() {
                   aria-label={`Toggle step "${step.title}"`}
                   className="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 cursor-pointer"
                   style={{
-                    borderColor: step.completed ? '#0067c0' : 'var(--win-text-tertiary)',
-                    backgroundColor: step.completed ? '#0067c0' : 'transparent',
+                    borderColor: step.completed ? '#e95420' : 'var(--win-text-tertiary)',
+                    backgroundColor: step.completed ? '#e95420' : 'transparent',
                     color: '#ffffff',
                   }}
                 >
