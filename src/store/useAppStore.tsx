@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppData, AppSettings, ModuleId, StorageInfo } from '../types/app';
 import type { DiaryEntry } from '../types/diary';
+import type { FocusData, FocusSession } from '../types/focus';
 import type { MusicData } from '../types/music';
 import type { ActiveNav, ListColor, PlanStep, PlanTask, SortOption, TaskList } from '../types/todo';
 import {
@@ -85,6 +86,16 @@ interface AppStoreValue {
   // Music persistence operations
   updateMusicData: (patch: Partial<MusicData>) => void;
   toggleLikedTrack: (trackId: string) => void;
+
+  // Focus session operations
+  updateFocusSettings: (
+    patch: Partial<Omit<FocusData, 'sessions'>>,
+  ) => void;
+  recordFocusSession: (
+    session: Omit<FocusSession, 'id'>,
+  ) => FocusSession;
+  markFocusSessionTaskCompleted: (sessionId: string) => void;
+  deleteFocusSession: (sessionId: string) => void;
 
   // Settings & backup
   updateSettings: (patch: Partial<AppSettings>) => void;
@@ -730,6 +741,80 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [persistNext],
   );
 
+  const updateFocusSettings = useCallback(
+    (patch: Partial<Omit<FocusData, 'sessions'>>) => {
+      persistNext((prev) => ({
+        ...prev,
+        focus: {
+          ...prev.focus,
+          ...patch,
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const recordFocusSession = useCallback(
+    (input: Omit<FocusSession, 'id'>): FocusSession => {
+      const created: FocusSession = {
+        ...input,
+        id: makeId('focus'),
+      };
+      persistNext((prev) => ({
+        ...prev,
+        focus: {
+          ...prev.focus,
+          sessions: [created, ...prev.focus.sessions],
+        },
+      }));
+      return created;
+    },
+    [persistNext],
+  );
+
+  const markFocusSessionTaskCompleted = useCallback(
+    (sessionId: string) => {
+      persistNext((prev) => ({
+        ...prev,
+        focus: {
+          ...prev.focus,
+          sessions: prev.focus.sessions.map((s) =>
+            s.id === sessionId ? { ...s, taskCompleted: true } : s,
+          ),
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const deleteFocusSession = useCallback(
+    (sessionId: string) => {
+      const deleted = data.focus.sessions.find((s) => s.id === sessionId);
+      if (!deleted) return;
+      persistNext((prev) => ({
+        ...prev,
+        focus: {
+          ...prev.focus,
+          sessions: prev.focus.sessions.filter((s) => s.id !== sessionId),
+        },
+      }));
+      showToast('Focus session removed', {
+        label: 'Undo',
+        onAction: () => {
+          persistNext((prev) => ({
+            ...prev,
+            focus: {
+              ...prev.focus,
+              sessions: [deleted, ...prev.focus.sessions],
+            },
+          }));
+          dismissToast();
+        },
+      });
+    },
+    [data.focus.sessions, dismissToast, persistNext, showToast],
+  );
+
   const updateSettings = useCallback(
     (patch: Partial<AppSettings>) => {
       if (patch.defaultSort) {
@@ -799,6 +884,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       setDiaryIncludeTimestamps,
       updateMusicData,
       toggleLikedTrack,
+      updateFocusSettings,
+      recordFocusSession,
+      markFocusSessionTaskCompleted,
+      deleteFocusSession,
       updateSettings,
       replaceAllData,
     }),
@@ -838,6 +927,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       setDiaryIncludeTimestamps,
       updateMusicData,
       toggleLikedTrack,
+      updateFocusSettings,
+      recordFocusSession,
+      markFocusSessionTaskCompleted,
+      deleteFocusSession,
       updateSettings,
       replaceAllData,
     ],

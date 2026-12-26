@@ -1,5 +1,6 @@
 import type { AppData, StorageInfo } from '../types/app';
 import type { DiaryData } from '../types/diary';
+import type { FocusData } from '../types/focus';
 import type { MusicData } from '../types/music';
 
 const LOCAL_STORAGE_KEY = 'radins-app-data-v1';
@@ -20,6 +21,16 @@ export function createDefaultMusicData(): MusicData {
     volume: 0.85,
     muted: false,
     likedTrackIds: [],
+  };
+}
+
+export function createDefaultFocusData(): FocusData {
+  return {
+    preset: '25-5',
+    customFocusMinutes: 30,
+    customBreakMinutes: 5,
+    selectedTaskId: null,
+    sessions: [],
   };
 }
 
@@ -53,6 +64,7 @@ export function createDefaultAppData(): AppData {
     },
     diary: createDefaultDiaryData(),
     music: createDefaultMusicData(),
+    focus: createDefaultFocusData(),
   };
 }
 
@@ -120,6 +132,33 @@ export function normalizeAppData(raw: Partial<AppData> & Pick<AppData, 'schemaVe
         }
       : defaultMusic;
 
+  const defaultFocus = createDefaultFocusData();
+  const rawFocus = raw.focus;
+  const focus: FocusData =
+    rawFocus && typeof rawFocus === 'object'
+      ? {
+          preset:
+            rawFocus.preset === '25-5' || rawFocus.preset === '50-10' || rawFocus.preset === 'custom'
+              ? rawFocus.preset
+              : defaultFocus.preset,
+          customFocusMinutes:
+            typeof rawFocus.customFocusMinutes === 'number' &&
+            Number.isFinite(rawFocus.customFocusMinutes) &&
+            rawFocus.customFocusMinutes >= 1
+              ? Math.min(180, Math.round(rawFocus.customFocusMinutes))
+              : defaultFocus.customFocusMinutes,
+          customBreakMinutes:
+            typeof rawFocus.customBreakMinutes === 'number' &&
+            Number.isFinite(rawFocus.customBreakMinutes) &&
+            rawFocus.customBreakMinutes >= 1
+              ? Math.min(60, Math.round(rawFocus.customBreakMinutes))
+              : defaultFocus.customBreakMinutes,
+          selectedTaskId:
+            typeof rawFocus.selectedTaskId === 'string' ? rawFocus.selectedTaskId : null,
+          sessions: Array.isArray(rawFocus.sessions) ? rawFocus.sessions : [],
+        }
+      : defaultFocus;
+
   return {
     schemaVersion: 1,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
@@ -127,6 +166,7 @@ export function normalizeAppData(raw: Partial<AppData> & Pick<AppData, 'schemaVe
     todo: raw.todo,
     diary,
     music,
+    focus,
   };
 }
 

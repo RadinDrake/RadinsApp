@@ -1,9 +1,12 @@
 import { Layers, Settings } from 'lucide-react';
 import { APP_MODULES } from '../modules/registry';
 import { useAppStore } from '../store/useAppStore';
+import { useFocusTimer } from '../store/useFocusTimer';
+import { formatTimerDisplay } from '../utils/focus';
 
 export function ModuleRail() {
   const { activeModule, setActiveModule, setSettingsOpen } = useAppStore();
+  const { isRunning, secondsLeft, phase } = useFocusTimer();
 
   return (
     <nav
@@ -18,6 +21,7 @@ export function ModuleRail() {
         {APP_MODULES.map((mod) => {
           const Icon = mod.icon;
           const isActive = activeModule === mod.id;
+          const showLiveTimer = mod.id === 'focus' && isRunning;
           return (
             <button
               key={mod.id}
@@ -39,6 +43,14 @@ export function ModuleRail() {
               )}
               <Icon className="w-[18px] h-[18px]" />
               <span className="text-[10px] font-medium leading-none">{mod.shortName}</span>
+              {showLiveTimer && (
+                <span
+                  className="text-[9px] font-bold tabular-nums px-1 py-0.5 rounded leading-none text-white"
+                  style={{ backgroundColor: phase === 'focus' ? '#e95420' : '#059669' }}
+                >
+                  {formatTimerDisplay(secondsLeft)}
+                </span>
+              )}
             </button>
           );
         })}

@@ -50,13 +50,13 @@ describe("Radin's App - Plans & Deadlines integration", () => {
 
     render(<App />);
 
-    // Verify right-side window controls order: Close, Maximize, Minimize
+    // Verify right-side window controls order: Minimize, Maximize, Close
     const controls = screen.getByLabelText('Window controls');
     const controlButtons = within(controls).getAllByRole('button');
     expect(controlButtons.map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Close window',
-      'Maximize window',
       'Minimize window',
+      'Maximize window',
+      'Close window',
     ]);
 
     const titleInput = await screen.findByLabelText('New plan title');
@@ -265,5 +265,60 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     expect(await within(restartedBar).findByText('Night Drive')).toBeInTheDocument();
     expect(within(restartedBar).getByLabelText('Play music')).toBeInTheDocument();
     expect(within(restartedBar).getByLabelText('Toggle shuffle')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('runs Focus mode with Pomodoro presets, finishes early via Done, records session, and checks off linked task in Plans', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Create a plan first
+    const titleInput = await screen.findByLabelText('New plan title');
+    await user.type(titleInput, 'Study algorithms');
+    await user.click(screen.getByRole('button', { name: 'Today' }));
+    await user.click(screen.getByRole('button', { name: 'Save Plan' }));
+    expect(await screen.findByText('Study algorithms')).toBeInTheDocument();
+
+    // Switch to Focus Mode
+    await user.click(screen.getByRole('button', { name: 'Focus' }));
+    expect(screen.getByTestId('focus-timer-display')).toHaveTextContent('25:00');
+    // Offline music player bar remains accessible without leaving Focus
+    expect(screen.getByLabelText('Music player bar')).toBeInTheDocument();
+
+    // Switch to 50 / 10 preset and Custom preset
+    await user.click(screen.getByRole('button', { name: '50 / 10' }));
+    expect(screen.getByTestId('focus-timer-display')).toHaveTextContent('50:00');
+
+    await user.click(screen.getByRole('button', { name: 'Custom' }));
+    const customFocusInput = screen.getByLabelText('Custom focus minutes');
+    await user.clear(customFocusInput);
+    await user.type(customFocusInput, '15');
+    expect(screen.getByTestId('focus-timer-display')).toHaveTextContent('15:00');
+
+    // Select the task from Plans
+    const taskSelect = screen.getByLabelText('Select task from Plans');
+    const option = within(taskSelect).getByRole('option', { name: /Study algorithms/ });
+    await user.selectOptions(taskSelect, (option as HTMLOptionElement).value);
+
+    // Start and then click Done early
+    await user.click(screen.getByRole('button', { name: 'Start' }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+
+    // Prompt asks whether task was completed and session is recorded
+    const dialog = await screen.findByRole('dialog', { name: 'Focus session finished' });
+    expect(within(dialog).getByText(/Did you complete/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Study algorithms/)).toBeInTheDocument();
+
+    // Confirm task completion
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, Completed' }));
+
+    // Verify session was automatically recorded in history sidebar
+    const historySidebar = screen.getByLabelText('Focus stats and history');
+    expect(await within(historySidebar).findByText('Study algorithms')).toBeInTheDocument();
+    expect(within(historySidebar).getByText('Task done')).toBeInTheDocument();
+    expect(within(historySidebar).getByText('1 session')).toBeInTheDocument();
+
+    // Switch back to Plans — "Study algorithms" is now checked off under Completed!
+    await user.click(screen.getByRole('button', { name: 'Plans' }));
+    expect(await screen.findByText('Completed (1)')).toBeInTheDocument();
   });
 });

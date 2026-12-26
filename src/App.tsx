@@ -1,12 +1,15 @@
+import { FocusCompletionModal } from './components/FocusCompletionModal';
 import { ModuleRail } from './components/ModuleRail';
 import { MusicPlayerBar } from './components/MusicPlayerBar';
 import { SettingsModal } from './components/SettingsModal';
 import { TitleBar } from './components/TitleBar';
 import { Toast } from './components/Toast';
 import { DiaryModule } from './modules/diary/DiaryModule';
+import { FocusModule } from './modules/focus/FocusModule';
 import { MusicModule } from './modules/music/MusicModule';
 import { TodoModule } from './modules/todo/TodoModule';
 import { AppStoreProvider, useAppStore } from './store/useAppStore';
+import { FocusTimerProvider } from './store/useFocusTimer';
 import { MusicPlayerProvider } from './store/useMusicPlayer';
 
 function AppShell() {
@@ -31,6 +34,8 @@ function AppShell() {
           </div>
         ) : activeModule === 'todo' ? (
           <TodoModule />
+        ) : activeModule === 'focus' ? (
+          <FocusModule />
         ) : activeModule === 'diary' ? (
           <DiaryModule />
         ) : (
@@ -40,6 +45,7 @@ function AppShell() {
 
       <MusicPlayerBar />
 
+      <FocusCompletionModal />
       <SettingsModal />
       <Toast />
     </div>
@@ -50,7 +56,9 @@ export function App() {
   return (
     <AppStoreProvider>
       <MusicPlayerProvider>
-        <AppShell />
+        <FocusTimerProvider>
+          <AppShell />
+        </FocusTimerProvider>
       </MusicPlayerProvider>
     </AppStoreProvider>
   );
