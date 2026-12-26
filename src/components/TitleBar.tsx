@@ -115,14 +115,18 @@ export function TitleBar() {
                 ? 'Search diary entries... (Ctrl+K)'
                 : activeModule === 'music'
                   ? 'Search songs, artists, or folders... (Ctrl+K)'
-                  : 'Search plans, notes, or steps... (Ctrl+K)'
+                  : activeModule === 'focus'
+                    ? 'Search focus sessions... (Ctrl+K)'
+                    : 'Search plans, notes, or steps... (Ctrl+K)'
             }
             aria-label={
               activeModule === 'diary'
                 ? 'Search diary entries'
                 : activeModule === 'music'
                   ? 'Search music'
-                  : 'Search plans'
+                  : activeModule === 'focus'
+                    ? 'Search focus sessions'
+                    : 'Search plans'
             }
             className="w-full bg-transparent text-xs outline-none placeholder:text-[var(--win-text-tertiary)]"
             style={{ color: 'var(--win-text-primary)' }}
@@ -195,7 +199,7 @@ export function TitleBar() {
           )}
         </button>
 
-        {/* Window control buttons on the right — ordered left-to-right: Close, Fullscreen/Maximize, Minimize */}
+        {/* Window control buttons on the right — ordered left-to-right: Minimize, Fullscreen/Maximize, Close */}
         <div
           aria-label="Window controls"
           className="flex items-center gap-1.5 pl-2 ml-1 border-l"
@@ -203,13 +207,16 @@ export function TitleBar() {
         >
           <button
             type="button"
-            onClick={() => void window.radinApi?.closeWindow?.()}
-            aria-label="Close window"
-            title="Close"
-            className="w-6.5 h-6.5 rounded-full flex items-center justify-center text-white transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-            style={{ backgroundColor: '#e95420' }}
+            onClick={() => void window.radinApi?.minimizeWindow?.()}
+            aria-label="Minimize window"
+            title="Minimize"
+            className="w-6.5 h-6.5 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--win-bg-hover)] cursor-pointer"
+            style={{
+              backgroundColor: 'var(--win-bg-subtle)',
+              color: 'var(--win-text-primary)',
+            }}
           >
-            <X className="w-3.5 h-3.5 stroke-[2.5]" />
+            <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
           </button>
 
           <button
@@ -232,16 +239,13 @@ export function TitleBar() {
 
           <button
             type="button"
-            onClick={() => void window.radinApi?.minimizeWindow?.()}
-            aria-label="Minimize window"
-            title="Minimize"
-            className="w-6.5 h-6.5 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--win-bg-hover)] cursor-pointer"
-            style={{
-              backgroundColor: 'var(--win-bg-subtle)',
-              color: 'var(--win-text-primary)',
-            }}
+            onClick={() => void window.radinApi?.closeWindow?.()}
+            aria-label="Close window"
+            title="Close"
+            className="w-6.5 h-6.5 rounded-full flex items-center justify-center text-white transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+            style={{ backgroundColor: '#e95420' }}
           >
-            <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
+            <X className="w-3.5 h-3.5 stroke-[2.5]" />
           </button>
         </div>
       </div>
