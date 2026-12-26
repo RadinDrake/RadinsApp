@@ -39,6 +39,11 @@ export interface RadinDesktopApi {
   showNotification: (title: string, body: string) => Promise<void>;
   scanMusic: () => Promise<MusicScanResult>;
   openMusicFolder: () => Promise<void>;
+  minimizeWindow?: () => Promise<void>;
+  toggleMaximizeWindow?: () => Promise<boolean>;
+  closeWindow?: () => Promise<void>;
+  isWindowMaximized?: () => Promise<boolean>;
+  onWindowMaximizedChange?: (listener: (isMaximized: boolean) => void) => () => void;
   platform: string;
 }
 

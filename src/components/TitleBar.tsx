@@ -1,5 +1,16 @@
-import { CheckCircle2, CloudOff, Loader2, Moon, Search, Sun, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import {
+  CheckCircle2,
+  CloudOff,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Moon,
+  Search,
+  Sun,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 
 export function TitleBar() {
@@ -14,6 +25,7 @@ export function TitleBar() {
   } = useAppStore();
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -27,13 +39,35 @@ export function TitleBar() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    void window.radinApi?.isWindowMaximized?.().then((val) => {
+      if (active) setIsMaximized(Boolean(val));
+    });
+    const unsubscribe = window.radinApi?.onWindowMaximizedChange?.((val) => {
+      setIsMaximized(Boolean(val));
+    });
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, []);
+
+  const handleToggleMaximize = async () => {
+    const next = await window.radinApi?.toggleMaximizeWindow?.();
+    if (typeof next === 'boolean') {
+      setIsMaximized(next);
+    }
+  };
+
   const savedTimeText = lastSavedAt
     ? new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     : null;
 
   return (
     <header
-      className="h-11 shrink-0 flex items-center justify-between px-3 border-b select-none"
+      onDoubleClick={() => void handleToggleMaximize()}
+      className="app-drag h-11 shrink-0 flex items-center justify-between px-3 border-b select-none"
       style={{
         backgroundColor: 'var(--win-bg-canvas)',
         borderColor: 'var(--win-border)',
@@ -62,7 +96,7 @@ export function TitleBar() {
       </div>
 
       {/* Center: Global search */}
-      <div className="flex-1 max-w-md mx-4">
+      <div className="app-no-drag flex-1 max-w-md mx-4">
         <div
           className="flex items-center gap-2 h-7.5 px-2.5 rounded-md border transition-colors focus-within:ring-2 focus-within:ring-[#e95420]/35"
           style={{
@@ -107,8 +141,8 @@ export function TitleBar() {
         </div>
       </div>
 
-      {/* Right: Save status + quick theme toggle */}
-      <div className="flex items-center gap-2 pr-1">
+      {/* Right: Save status + theme toggle + custom window controls (left to right: Close, Fullscreen/Maximize, Minimize) */}
+      <div className="app-no-drag flex items-center gap-2 pr-0.5">
         <div
           className="flex items-center gap-1.5 text-[11px] px-2 py-1 rounded-md"
           style={{
@@ -122,7 +156,7 @@ export function TitleBar() {
           }}
           title={
             savedTimeText
-              ? `All plans & deadlines automatically saved locally at ${savedTimeText}`
+              ? `All data automatically saved locally at ${savedTimeText}`
               : 'Automatic local save enabled'
           }
         >
@@ -151,7 +185,7 @@ export function TitleBar() {
           }
           title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           aria-label="Toggle theme"
-          className="w-7.5 h-7.5 rounded-md flex items-center justify-center transition-colors hover:bg-[var(--win-bg-hover)]"
+          className="w-7.5 h-7.5 rounded-md flex items-center justify-center transition-colors hover:bg-[var(--win-bg-hover)] cursor-pointer"
           style={{ color: 'var(--win-text-secondary)' }}
         >
           {resolvedTheme === 'dark' ? (
@@ -160,6 +194,56 @@ export function TitleBar() {
             <Moon className="w-3.5 h-3.5" />
           )}
         </button>
+
+        {/* Window control buttons on the right — ordered left-to-right: Close, Fullscreen/Maximize, Minimize */}
+        <div
+          aria-label="Window controls"
+          className="flex items-center gap-1.5 pl-2 ml-1 border-l"
+          style={{ borderColor: 'var(--win-border)' }}
+        >
+          <button
+            type="button"
+            onClick={() => void window.radinApi?.closeWindow?.()}
+            aria-label="Close window"
+            title="Close"
+            className="w-6.5 h-6.5 rounded-full flex items-center justify-center text-white transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+            style={{ backgroundColor: '#e95420' }}
+          >
+            <X className="w-3.5 h-3.5 stroke-[2.5]" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleToggleMaximize()}
+            aria-label={isMaximized ? 'Restore window' : 'Maximize window'}
+            title={isMaximized ? 'Restore' : 'Fullscreen / Maximize'}
+            className="w-6.5 h-6.5 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--win-bg-hover)] cursor-pointer"
+            style={{
+              backgroundColor: 'var(--win-bg-subtle)',
+              color: 'var(--win-text-primary)',
+            }}
+          >
+            {isMaximized ? (
+              <Minimize2 className="w-3 h-3 stroke-[2.2]" />
+            ) : (
+              <Maximize2 className="w-3 h-3 stroke-[2.2]" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void window.radinApi?.minimizeWindow?.()}
+            aria-label="Minimize window"
+            title="Minimize"
+            className="w-6.5 h-6.5 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--win-bg-hover)] cursor-pointer"
+            style={{
+              backgroundColor: 'var(--win-bg-subtle)',
+              color: 'var(--win-text-primary)',
+            }}
+          >
+            <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
+          </button>
+        </div>
       </div>
     </header>
   );

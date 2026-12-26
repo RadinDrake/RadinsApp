@@ -1,11 +1,9 @@
-import { BookOpen, Calendar, Flame, PenLine } from 'lucide-react';
+import { BookOpen, Calendar, Flame, Lightbulb, PenLine } from 'lucide-react';
 import { useMemo } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import { getTodayDateString } from '../../utils/deadlines';
 import {
   calculateDiaryStreak,
-  countWords,
-  DIARY_MOODS,
   formatDiaryDateShort,
   getEntryPreview,
 } from '../../utils/diary';
@@ -22,12 +20,14 @@ export function DiarySidebar({ selectedDate, onSelectDate }: DiarySidebarProps) 
 
   const sortedEntries = useMemo(() => {
     const filtered = data.diary.entries.filter((entry) => {
-      if (!entry.content.trim() && !entry.title.trim()) return false;
+      const hasAnyText =
+        entry.content.trim().length > 0 || (entry.lessonOfTheDay ?? '').trim().length > 0;
+      if (!hasAnyText) return false;
       if (!normalizedSearch) return true;
       return (
         entry.date.toLowerCase().includes(normalizedSearch) ||
-        entry.title.toLowerCase().includes(normalizedSearch) ||
-        entry.content.toLowerCase().includes(normalizedSearch)
+        entry.content.toLowerCase().includes(normalizedSearch) ||
+        (entry.lessonOfTheDay ?? '').toLowerCase().includes(normalizedSearch)
       );
     });
     return [...filtered].sort((a, b) => b.date.localeCompare(a.date));
@@ -35,17 +35,12 @@ export function DiarySidebar({ selectedDate, onSelectDate }: DiarySidebarProps) 
 
   const streak = useMemo(() => calculateDiaryStreak(data.diary.entries), [data.diary.entries]);
   const totalSavedDays = useMemo(
-    () => data.diary.entries.filter((e) => e.content.trim().length > 0).length,
+    () =>
+      data.diary.entries.filter(
+        (e) => e.content.trim().length > 0 || (e.lessonOfTheDay ?? '').trim().length > 0,
+      ).length,
     [data.diary.entries],
   );
-
-  const moodColorMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const m of DIARY_MOODS) {
-      map.set(m.id, m.color);
-    }
-    return map;
-  }, []);
 
   return (
     <aside
@@ -65,7 +60,10 @@ export function DiarySidebar({ selectedDate, onSelectDate }: DiarySidebarProps) 
           style={{
             backgroundColor: selectedDate === todayStr ? '#e95420' : 'var(--win-bg-card)',
             color: selectedDate === todayStr ? '#ffffff' : 'var(--win-text-primary)',
-            border: selectedDate === todayStr ? '1px solid #e95420' : '1px solid var(--win-border-strong)',
+            border:
+              selectedDate === todayStr
+                ? '1px solid #e95420'
+                : '1px solid var(--win-border-strong)',
           }}
         >
           <span className="inline-flex items-center gap-2">
@@ -99,7 +97,10 @@ export function DiarySidebar({ selectedDate, onSelectDate }: DiarySidebarProps) 
           />
         </label>
 
-        <div className="flex items-center justify-between px-1 text-[11px]" style={{ color: 'var(--win-text-secondary)' }}>
+        <div
+          className="flex items-center justify-between px-1 text-[11px]"
+          style={{ color: 'var(--win-text-secondary)' }}
+        >
           <span className="inline-flex items-center gap-1">
             <Flame className="w-3.5 h-3.5 text-amber-500" />
             <span>{streak} day streak</span>
@@ -130,17 +131,11 @@ export function DiarySidebar({ selectedDate, onSelectDate }: DiarySidebarProps) 
             <p className="text-xs font-medium" style={{ color: 'var(--win-text-secondary)' }}>
               {normalizedSearch ? 'No matching diary entries' : 'No saved entries yet'}
             </p>
-            <p className="text-[11px]" style={{ color: 'var(--win-text-tertiary)' }}>
-              {normalizedSearch
-                ? 'Try a different word or date.'
-                : 'Your daily entries will appear here once you write.'}
-            </p>
           </div>
         ) : (
           sortedEntries.map((entry) => {
             const isSelected = entry.date === selectedDate;
-            const words = countWords(entry.content);
-            const moodColor = entry.mood ? moodColorMap.get(entry.mood) : null;
+            const hasLesson = Boolean((entry.lessonOfTheDay ?? '').trim());
 
             return (
               <button
@@ -166,31 +161,12 @@ export function DiarySidebar({ selectedDate, onSelectDate }: DiarySidebarProps) 
                   >
                     {formatDiaryDateShort(entry.date)}
                   </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {moodColor && (
-                      <span
-                        className="w-2 h-2 rounded-full"
-                        style={{ backgroundColor: moodColor }}
-                        title={`Mood: ${entry.mood}`}
-                      />
-                    )}
-                    <span
-                      className="text-[10px] tabular-nums"
-                      style={{ color: 'var(--win-text-tertiary)' }}
-                    >
-                      {words}w
+                  {hasLesson && (
+                    <span title="Has Lesson of the day">
+                      <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     </span>
-                  </div>
+                  )}
                 </div>
-
-                {entry.title && (
-                  <div
-                    className="text-[11.5px] font-medium truncate"
-                    style={{ color: 'var(--win-accent)' }}
-                  >
-                    {entry.title}
-                  </div>
-                )}
 
                 <div
                   className="text-[11px] line-clamp-2 leading-snug"

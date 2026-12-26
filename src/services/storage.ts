@@ -78,7 +78,15 @@ export function normalizeAppData(raw: Partial<AppData> & Pick<AppData, 'schemaVe
   const diary: DiaryData =
     rawDiary && typeof rawDiary === 'object' && Array.isArray(rawDiary.entries)
       ? {
-          entries: rawDiary.entries,
+          entries: rawDiary.entries.map((e) => ({
+            id: e.id,
+            date: e.date,
+            content: typeof e.content === 'string' ? e.content : '',
+            lessonOfTheDay: typeof e.lessonOfTheDay === 'string' ? e.lessonOfTheDay : '',
+            additionsCount: typeof e.additionsCount === 'number' ? e.additionsCount : 0,
+            createdAt: e.createdAt,
+            updatedAt: e.updatedAt,
+          })),
           includeTimestamps:
             typeof rawDiary.includeTimestamps === 'boolean'
               ? rawDiary.includeTimestamps

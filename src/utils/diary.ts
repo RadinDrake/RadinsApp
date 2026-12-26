@@ -1,4 +1,4 @@
-import type { DiaryEntry, DiaryMood } from '../types/diary';
+import type { DiaryEntry } from '../types/diary';
 import { formatDateInput, parseDeadline } from './deadlines';
 
 export function formatTimeStamp(now: Date = new Date()): string {
@@ -28,16 +28,6 @@ export function appendDiaryText(
   }
 
   return `${cleanExisting}\n\n${block}`;
-}
-
-export function countWords(text: string): number {
-  const withoutTimestamps = text
-    .split('\n')
-    .filter((line) => !/^\[\d{2}:\d{2}\]$/.test(line.trim()))
-    .join(' ')
-    .trim();
-  if (!withoutTimestamps) return 0;
-  return withoutTimestamps.split(/\s+/).filter(Boolean).length;
 }
 
 export function formatDiaryDateHeading(dateStr: string): string {
@@ -76,18 +66,21 @@ export function getEntryPreview(entry: DiaryEntry): string {
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line.length > 0 && !/^\[\d{2}:\d{2}\]$/.test(line));
-  return lines[0] ?? 'Empty entry';
+  if (lines[0]) return lines[0];
+  if (entry.lessonOfTheDay?.trim()) return `Lesson: ${entry.lessonOfTheDay.trim()}`;
+  return 'Empty entry';
 }
 
 export function calculateDiaryStreak(entries: DiaryEntry[], now: Date = new Date()): number {
   const writtenDates = new Set(
-    entries.filter((e) => e.content.trim().length > 0).map((e) => e.date),
+    entries
+      .filter((e) => e.content.trim().length > 0 || (e.lessonOfTheDay ?? '').trim().length > 0)
+      .map((e) => e.date),
   );
   if (writtenDates.size === 0) return 0;
 
   let cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (!writtenDates.has(formatDateInput(cursor))) {
-    // Allow active streak if user wrote yesterday and hasn't written today yet
     cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 1);
     if (!writtenDates.has(formatDateInput(cursor))) {
       return 0;
@@ -101,11 +94,3 @@ export function calculateDiaryStreak(entries: DiaryEntry[], now: Date = new Date
   }
   return streak;
 }
-
-export const DIARY_MOODS: { id: Exclude<DiaryMood, null>; label: string; color: string }[] = [
-  { id: 'great', label: 'Great', color: '#059669' },
-  { id: 'good', label: 'Good', color: '#0067c0' },
-  { id: 'okay', label: 'Okay', color: '#64748b' },
-  { id: 'stressed', label: 'Busy', color: '#d97706' },
-  { id: 'low', label: 'Low', color: '#7c3aed' },
-];

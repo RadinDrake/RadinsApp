@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import type { AppData } from '../src/types/app';
 import { getTomorrowDateString } from '../src/utils/deadlines';
+import * as sounds from '../src/utils/sounds';
 
 describe("Radin's App - Plans & Deadlines integration", () => {
   it('creates a plan with a deadline, persists it, and reloads it across sessions', async () => {
@@ -42,9 +43,21 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     expect(second.important).toBe(false);
   });
 
-  it('supports opening plan details, adding checklist steps, and completing tasks', async () => {
+  it('supports opening plan details, adding checklist steps, and completing tasks with silly pop sound', async () => {
     const user = userEvent.setup();
+    const popSpy = vi.spyOn(sounds, 'playTaskCompleteSound').mockImplementation(() => {});
+    const stepPopSpy = vi.spyOn(sounds, 'playStepCompleteSound').mockImplementation(() => {});
+
     render(<App />);
+
+    // Verify right-side window controls order: Close, Maximize, Minimize
+    const controls = screen.getByLabelText('Window controls');
+    const controlButtons = within(controls).getAllByRole('button');
+    expect(controlButtons.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Close window',
+      'Maximize window',
+      'Minimize window',
+    ]);
 
     const titleInput = await screen.findByLabelText('New plan title');
     await user.type(titleInput, 'Ship version 1');
@@ -57,20 +70,25 @@ describe("Radin's App - Plans & Deadlines integration", () => {
 
     // Add a checklist step
     const stepInput = screen.getByLabelText('Add checklist step');
-    await user.type(stepInput, 'Test on Windows 11{enter}');
+    await user.type(stepInput, 'Test on Ubuntu{enter}');
 
-    expect(await screen.findByText('Test on Windows 11')).toBeInTheDocument();
+    expect(await screen.findByText('Test on Ubuntu')).toBeInTheDocument();
     expect(screen.getByText('0 of 1')).toBeInTheDocument();
 
     // Check off the step
-    await user.click(screen.getByLabelText('Toggle step "Test on Windows 11"'));
+    await user.click(screen.getByLabelText('Toggle step "Test on Ubuntu"'));
     await waitFor(() => {
       expect(screen.getByText('1 of 1')).toBeInTheDocument();
     });
+    expect(stepPopSpy).toHaveBeenCalledTimes(1);
 
-    // Mark the main plan completed
+    // Mark the main plan completed — triggers silly pop sound!
     await user.click(screen.getByLabelText('Complete "Ship version 1"'));
     expect(await screen.findByText('Completed (1)')).toBeInTheDocument();
+    expect(popSpy).toHaveBeenCalledTimes(1);
+
+    popSpy.mockRestore();
+    stepPopSpy.mockRestore();
   });
 
   it('allows creating a custom list and searching across plans', async () => {
@@ -97,7 +115,7 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     expect(await screen.findByText('Run 5km')).toBeInTheDocument();
   });
 
-  it('switches to Diary module, saves an entry, and appends new writing on return across sessions', async () => {
+  it('switches to Diary module, saves on Enter (Shift+Enter for newline), saves Lesson of the day, and appends on return', async () => {
     const user = userEvent.setup();
     const { unmount } = render(<App />);
 
@@ -106,12 +124,23 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     // Switch to Diary section in left module rail
     await user.click(screen.getByRole('button', { name: 'Diary' }));
 
-    const writer = await screen.findByLabelText('Write diary addition');
-    await user.type(writer, 'Woke up early and planned my day.');
-    await user.click(screen.getByRole('button', { name: 'Save Entry' }));
+    // Verify removed elements are absent: no Mood, no day title, no empty-state explanation box, no word count
+    expect(screen.queryByText('Mood:')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Diary day title')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Your diary for today is ready/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\bwords?\b/i)).not.toBeInTheDocument();
 
-    const savedCard1 = screen.getByLabelText('Saved diary text');
-    expect(await within(savedCard1).findByText('Woke up early and planned my day.')).toBeInTheDocument();
+    // Shift+Enter inserts a newline without submitting; Enter alone saves!
+    const writer = await screen.findByLabelText('Write diary addition');
+    await user.type(writer, 'Line one{Shift>}{Enter}{/Shift}Line two{Enter}');
+
+    const savedCard1 = await screen.findByLabelText('Saved diary text');
+    expect(within(savedCard1).getByText(/Line one/)).toBeInTheDocument();
+    expect(within(savedCard1).getByText(/Line two/)).toBeInTheDocument();
+
+    // Save Lesson of the day using Enter
+    const lessonInput = screen.getByLabelText('Lesson of the day');
+    await user.type(lessonInput, 'Focus on one step at a time.{Enter}');
 
     // Simulate closing the app and coming back later
     unmount();
@@ -120,22 +149,23 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     await screen.findByLabelText('New plan title');
     await user.click(screen.getByRole('button', { name: 'Diary' }));
 
-    // Earlier text is still there
-    const savedCard2 = screen.getByLabelText('Saved diary text');
-    expect(await within(savedCard2).findByText('Woke up early and planned my day.')).toBeInTheDocument();
+    // Earlier text & Lesson of the day persisted
+    const savedCard2 = await screen.findByLabelText('Saved diary text');
+    expect(within(savedCard2).getByText(/Line one/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Lesson of the day')).toHaveValue('Focus on one step at a time.');
 
-    // Write a second part — it should append onto the earlier text
+    // Write a second part — Enter appends onto earlier text
     const returnWriter = screen.getByLabelText('Write diary addition');
-    await user.type(returnWriter, 'Had a great afternoon walk.');
-    await user.click(screen.getByRole('button', { name: 'Add to Diary' }));
+    await user.type(returnWriter, 'Had a great afternoon walk.{Enter}');
 
-    expect(within(savedCard2).getByText('Woke up early and planned my day.')).toBeInTheDocument();
+    expect(within(savedCard2).getByText(/Line one/)).toBeInTheDocument();
     expect(await within(savedCard2).findByText('Had a great afternoon walk.')).toBeInTheDocument();
 
     const persisted = JSON.parse(window.localStorage.getItem('radins-app-data-v1') ?? '{}');
     expect(persisted.diary.entries).toHaveLength(1);
-    expect(persisted.diary.entries[0].content).toContain('Woke up early and planned my day.');
+    expect(persisted.diary.entries[0].content).toContain('Line one\nLine two');
     expect(persisted.diary.entries[0].content).toContain('Had a great afternoon walk.');
+    expect(persisted.diary.entries[0].lessonOfTheDay).toBe('Focus on one step at a time.');
     expect(persisted.diary.entries[0].additionsCount).toBe(2);
   });
 

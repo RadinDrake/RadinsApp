@@ -68,6 +68,7 @@ function createWindow(): void {
     minHeight: 620,
     title: "Radin's App",
     backgroundColor: isDark ? '#1e1e1e' : '#f6f5f4',
+    frame: false,
     autoHideMenuBar: true,
     show: true,
     ...(iconPath ? { icon: iconPath } : {}),
@@ -83,6 +84,19 @@ function createWindow(): void {
     mainWindow?.show();
     mainWindow?.focus();
   });
+
+  const emitWindowState = () => {
+    if (!mainWindow) return;
+    mainWindow.webContents.send(
+      'window:maximized-changed',
+      mainWindow.isMaximized() || mainWindow.isFullScreen(),
+    );
+  };
+
+  mainWindow.on('maximize', emitWindowState);
+  mainWindow.on('unmaximize', emitWindowState);
+  mainWindow.on('enter-full-screen', emitWindowState);
+  mainWindow.on('leave-full-screen', emitWindowState);
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -186,6 +200,33 @@ function registerIpcHandlers(): void {
     const dir = getMusicDirectory();
     fs.mkdirSync(dir, { recursive: true });
     await shell.openPath(dir);
+  });
+
+  ipcMain.handle('window:minimize', () => {
+    mainWindow?.minimize();
+  });
+
+  ipcMain.handle('window:toggleMaximize', () => {
+    if (!mainWindow) return false;
+    if (mainWindow.isFullScreen()) {
+      mainWindow.setFullScreen(false);
+      return false;
+    }
+    if (mainWindow.isMaximized()) {
+      mainWindow.unmaximize();
+      return false;
+    }
+    mainWindow.maximize();
+    return true;
+  });
+
+  ipcMain.handle('window:close', () => {
+    mainWindow?.close();
+  });
+
+  ipcMain.handle('window:isMaximized', () => {
+    if (!mainWindow) return false;
+    return mainWindow.isMaximized() || mainWindow.isFullScreen();
   });
 }
 

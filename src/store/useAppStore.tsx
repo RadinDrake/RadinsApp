@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppData, AppSettings, ModuleId, StorageInfo } from '../types/app';
-import type { DiaryEntry, DiaryMood } from '../types/diary';
+import type { DiaryEntry } from '../types/diary';
 import type { MusicData } from '../types/music';
 import type { ActiveNav, ListColor, PlanStep, PlanTask, SortOption, TaskList } from '../types/todo';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../services/storage';
 import { parseDeadline } from '../utils/deadlines';
 import { appendDiaryText } from '../utils/diary';
+import { playStepCompleteSound, playTaskCompleteSound } from '../utils/sounds';
 
 export type SaveStatus = 'loading' | 'saving' | 'saved' | 'error';
 
@@ -76,7 +77,7 @@ interface AppStoreValue {
   appendToDiary: (date: string, text: string) => void;
   updateDiaryEntry: (
     date: string,
-    patch: Partial<{ title: string; content: string; mood: DiaryMood }>,
+    patch: Partial<{ content: string; lessonOfTheDay: string }>,
   ) => void;
   deleteDiaryEntry: (date: string) => void;
   setDiaryIncludeTimestamps: (include: boolean) => void;
@@ -312,6 +313,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
 
   const toggleTaskComplete = useCallback(
     (taskId: string) => {
+      const target = data.todo.tasks.find((t) => t.id === taskId);
+      if (target && !target.completed) {
+        playTaskCompleteSound();
+      }
       const now = new Date().toISOString();
       persistNext((prev) => ({
         ...prev,
@@ -330,7 +335,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         },
       }));
     },
-    [persistNext],
+    [data.todo.tasks, persistNext],
   );
 
   const toggleTaskImportant = useCallback(
@@ -420,6 +425,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
 
   const toggleStep = useCallback(
     (taskId: string, stepId: string) => {
+      const targetTask = data.todo.tasks.find((t) => t.id === taskId);
+      const targetStep = targetTask?.steps.find((s) => s.id === stepId);
+      if (targetStep && !targetStep.completed) {
+        playStepCompleteSound();
+      }
       const now = new Date().toISOString();
       persistNext((prev) => ({
         ...prev,
@@ -439,7 +449,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         },
       }));
     },
-    [persistNext],
+    [data.todo.tasks, persistNext],
   );
 
   const deleteStep = useCallback(
@@ -584,9 +594,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         const created: DiaryEntry = {
           id: makeId('diary'),
           date,
-          title: '',
           content: appendDiaryText('', clean, { includeTimestamp, now: nowDate }),
-          mood: null,
+          lessonOfTheDay: '',
           additionsCount: 1,
           createdAt: nowIso,
           updatedAt: nowIso,
@@ -605,7 +614,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateDiaryEntry = useCallback(
-    (date: string, patch: Partial<{ title: string; content: string; mood: DiaryMood }>) => {
+    (date: string, patch: Partial<{ content: string; lessonOfTheDay: string }>) => {
       const nowIso = new Date().toISOString();
       persistNext((prev) => {
         const existing = prev.diary.entries.find((e) => e.date === date);
@@ -627,9 +636,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         const created: DiaryEntry = {
           id: makeId('diary'),
           date,
-          title: patch.title ?? '',
           content: patch.content ?? '',
-          mood: patch.mood ?? null,
+          lessonOfTheDay: patch.lessonOfTheDay ?? '',
           additionsCount: patch.content?.trim() ? 1 : 0,
           createdAt: nowIso,
           updatedAt: nowIso,

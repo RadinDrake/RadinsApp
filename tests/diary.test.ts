@@ -4,17 +4,15 @@ import type { DiaryEntry } from '../src/types/diary';
 import {
   appendDiaryText,
   calculateDiaryStreak,
-  countWords,
   getEntryPreview,
 } from '../src/utils/diary';
 
-function makeEntry(date: string, content: string): DiaryEntry {
+function makeEntry(date: string, content: string, lessonOfTheDay = ''): DiaryEntry {
   return {
     id: `d-${date}`,
     date,
-    title: '',
     content,
-    mood: null,
+    lessonOfTheDay,
     additionsCount: 1,
     createdAt: `${date}T10:00:00.000Z`,
     updatedAt: `${date}T10:00:00.000Z`,
@@ -48,25 +46,24 @@ describe('diary utilities', () => {
     expect(appendDiaryText(second, '   ')).toBe(second);
   });
 
-  it('counts words excluding timestamp headers, builds clean previews, and computes writing streaks', () => {
-    expect(countWords('')).toBe(0);
-    expect(countWords('Hello world\nfrom diary')).toBe(4);
-    expect(countWords('[09:15]\nHello world\n\n[15:42]\nfrom diary')).toBe(4);
-
+  it('builds clean previews including lesson fallback and computes writing streaks', () => {
     const entry = makeEntry('2026-12-24', '[09:15]\nFirst real line\nSecond line');
     expect(getEntryPreview(entry)).toBe('First real line');
+
+    const lessonOnly = makeEntry('2026-12-24', '', 'Patience pays off');
+    expect(getEntryPreview(lessonOnly)).toBe('Lesson: Patience pays off');
 
     const now = new Date(2026, 11, 24, 18, 0);
     const entries = [
       makeEntry('2026-12-24', 'Today'),
-      makeEntry('2026-12-23', 'Yesterday'),
+      makeEntry('2026-12-23', '', 'Lesson yesterday'),
       makeEntry('2026-12-22', 'Two days ago'),
       makeEntry('2026-12-20', 'Gap before this'),
     ];
     expect(calculateDiaryStreak(entries, now)).toBe(3);
   });
 
-  it('migrates legacy saved data without diary field while preserving existing plans', () => {
+  it('migrates legacy saved data without diary or lessonOfTheDay while preserving existing plans', () => {
     const base = createDefaultAppData();
     base.todo.tasks.push({
       id: 'legacy-task',

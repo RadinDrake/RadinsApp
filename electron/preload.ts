@@ -12,6 +12,19 @@ const api: RadinDesktopApi = {
   showNotification: (title: string, body: string) => ipcRenderer.invoke('notify:show', title, body),
   scanMusic: () => ipcRenderer.invoke('music:scan'),
   openMusicFolder: () => ipcRenderer.invoke('music:openFolder'),
+  minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
+  toggleMaximizeWindow: () => ipcRenderer.invoke('window:toggleMaximize'),
+  closeWindow: () => ipcRenderer.invoke('window:close'),
+  isWindowMaximized: () => ipcRenderer.invoke('window:isMaximized'),
+  onWindowMaximizedChange: (listener: (isMaximized: boolean) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, maximized: boolean) => {
+      listener(maximized);
+    };
+    ipcRenderer.on('window:maximized-changed', wrapped);
+    return () => {
+      ipcRenderer.removeListener('window:maximized-changed', wrapped);
+    };
+  },
   platform: process.platform,
 };
 

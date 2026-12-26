@@ -50,6 +50,14 @@ body,
   font-family: "Ubuntu Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+.app-drag {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag {
+  -webkit-app-region: no-drag;
+}
+
 /* GNOME / Ubuntu style slim scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
