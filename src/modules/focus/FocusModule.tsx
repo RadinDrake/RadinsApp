@@ -28,7 +28,7 @@ const PRESETS: { id: FocusPresetId; label: string; sub: string }[] = [
 ];
 
 export function FocusModule() {
-  const { data, searchQuery, deleteFocusSession } = useAppStore();
+  const { data, deleteFocusSession } = useAppStore();
   const {
     preset,
     customFocusMinutes,
@@ -59,16 +59,7 @@ export function FocusModule() {
     [data.focus.sessions],
   );
 
-  const normalizedSearch = searchQuery.trim().toLowerCase();
-  const visibleSessions = useMemo(() => {
-    if (!normalizedSearch) return data.focus.sessions;
-    return data.focus.sessions.filter((s) => {
-      return (
-        (s.taskTitle ?? 'General Focus').toLowerCase().includes(normalizedSearch) ||
-        s.date.toLowerCase().includes(normalizedSearch)
-      );
-    });
-  }, [data.focus.sessions, normalizedSearch]);
+  const visibleSessions = data.focus.sessions;
 
   // SVG ring geometry
   const radius = 88;

@@ -281,6 +281,8 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     // Switch to Focus Mode
     await user.click(screen.getByRole('button', { name: 'Focus' }));
     expect(screen.getByTestId('focus-timer-display')).toHaveTextContent('25:00');
+    // Search bar is intentionally hidden in Focus mode
+    expect(screen.queryByPlaceholderText(/Search/i)).not.toBeInTheDocument();
     // Offline music player bar remains accessible without leaving Focus
     expect(screen.getByLabelText('Music player bar')).toBeInTheDocument();
 
@@ -320,5 +322,56 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     // Switch back to Plans — "Study algorithms" is now checked off under Completed!
     await user.click(screen.getByRole('button', { name: 'Plans' }));
     expect(await screen.findByText('Completed (1)')).toBeInTheDocument();
+  });
+
+  it('tracks daily and weekly habits with flexible schedules, streaks, heatmap, stats, and persistence', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<App />);
+
+    // Wait for initial load then navigate to Habits
+    await screen.findByLabelText('New plan title');
+    await user.click(screen.getByRole('button', { name: 'Habits' }));
+
+    expect(await screen.findByText('Habit Tracker')).toBeInTheDocument();
+    expect(screen.getByLabelText('Habit completion calendar heatmap')).toBeInTheDocument();
+
+    // Add a daily habit
+    await user.click(screen.getByRole('button', { name: 'New Habit' }));
+    await user.type(screen.getByLabelText('Habit name'), 'Read 10 pages');
+    await user.click(screen.getByRole('button', { name: 'Add Habit' }));
+    const main = screen.getByRole('main');
+    expect(await within(main).findByText('Read 10 pages')).toBeInTheDocument();
+
+    // Add a flexible weekly habit (3 times per week)
+    await user.click(screen.getByRole('button', { name: 'New Habit' }));
+    await user.type(screen.getByLabelText('Habit name'), 'Go to the gym');
+    await user.click(screen.getByRole('button', { name: 'Times / week' }));
+    await user.click(screen.getByLabelText('3 times per week'));
+    await user.click(screen.getByRole('button', { name: 'Add Habit' }));
+    expect(await within(main).findByText('Go to the gym')).toBeInTheDocument();
+    expect(within(main).getByText('3× / week')).toBeInTheDocument();
+
+    // Check off both habits for today
+    await user.click(screen.getByLabelText('Check off "Read 10 pages" for today'));
+    await user.click(screen.getByLabelText('Check off "Go to the gym" for today'));
+
+    expect(screen.getByTestId('habits-stat-today')).toHaveTextContent('2 / 2');
+    expect(screen.getByTestId('habits-stat-total')).toHaveTextContent('2');
+    expect(screen.getByTestId('habits-stat-streak')).toHaveTextContent('1d');
+    expect(within(main).getByText('1/3 this week')).toBeInTheDocument();
+
+    // Filter to Weekly tab
+    await user.click(screen.getByRole('button', { name: 'weekly' }));
+    expect(within(main).queryByText('Read 10 pages')).not.toBeInTheDocument();
+    expect(within(main).getByText('Go to the gym')).toBeInTheDocument();
+
+    // Verify reload retains habits and check-ins
+    unmount();
+    render(<App />);
+    await screen.findByLabelText('New plan title');
+    await user.click(screen.getByRole('button', { name: 'Habits' }));
+    const reloadedMain = screen.getByRole('main');
+    expect(await within(reloadedMain).findByText('Read 10 pages')).toBeInTheDocument();
+    expect(screen.getByTestId('habits-stat-total')).toHaveTextContent('2');
   });
 });

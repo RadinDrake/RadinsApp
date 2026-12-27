@@ -6,6 +6,7 @@ import { TitleBar } from './components/TitleBar';
 import { Toast } from './components/Toast';
 import { DiaryModule } from './modules/diary/DiaryModule';
 import { FocusModule } from './modules/focus/FocusModule';
+import { HabitsModule } from './modules/habits/HabitsModule';
 import { MusicModule } from './modules/music/MusicModule';
 import { TodoModule } from './modules/todo/TodoModule';
 import { AppStoreProvider, useAppStore } from './store/useAppStore';
@@ -34,6 +35,8 @@ function AppShell() {
           </div>
         ) : activeModule === 'todo' ? (
           <TodoModule />
+        ) : activeModule === 'habits' ? (
+          <HabitsModule />
         ) : activeModule === 'focus' ? (
           <FocusModule />
         ) : activeModule === 'diary' ? (

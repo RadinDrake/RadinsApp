@@ -1,6 +1,7 @@
 import type { AppData, StorageInfo } from '../types/app';
 import type { DiaryData } from '../types/diary';
 import type { FocusData } from '../types/focus';
+import type { HabitColor, HabitsData, HabitSchedule } from '../types/habits';
 import type { MusicData } from '../types/music';
 
 const LOCAL_STORAGE_KEY = 'radins-app-data-v1';
@@ -31,6 +32,12 @@ export function createDefaultFocusData(): FocusData {
     customBreakMinutes: 5,
     selectedTaskId: null,
     sessions: [],
+  };
+}
+
+export function createDefaultHabitsData(): HabitsData {
+  return {
+    habits: [],
   };
 }
 
@@ -65,6 +72,7 @@ export function createDefaultAppData(): AppData {
     diary: createDefaultDiaryData(),
     music: createDefaultMusicData(),
     focus: createDefaultFocusData(),
+    habits: createDefaultHabitsData(),
   };
 }
 
@@ -159,6 +167,65 @@ export function normalizeAppData(raw: Partial<AppData> & Pick<AppData, 'schemaVe
         }
       : defaultFocus;
 
+  const validHabitColors = new Set<HabitColor>([
+    'orange',
+    'emerald',
+    'blue',
+    'purple',
+    'amber',
+    'rose',
+  ]);
+  const defaultHabits = createDefaultHabitsData();
+  const rawHabits = raw.habits;
+  const habits: HabitsData =
+    rawHabits && typeof rawHabits === 'object' && Array.isArray(rawHabits.habits)
+      ? {
+          habits: rawHabits.habits
+            .filter((h) => h && typeof h.id === 'string' && typeof h.name === 'string')
+            .map((h) => {
+              const rawSched = h.schedule as Partial<HabitSchedule> | undefined;
+              const type =
+                rawSched?.type === 'daily' ||
+                rawSched?.type === 'weekdays' ||
+                rawSched?.type === 'custom-days' ||
+                rawSched?.type === 'weekly-target'
+                  ? rawSched.type
+                  : 'daily';
+              const schedule: HabitSchedule =
+                type === 'custom-days'
+                  ? {
+                      type,
+                      daysOfWeek: Array.isArray(rawSched?.daysOfWeek)
+                        ? rawSched.daysOfWeek.filter(
+                            (d): d is number => typeof d === 'number' && d >= 0 && d <= 6,
+                          )
+                        : [1, 3, 5],
+                    }
+                  : type === 'weekly-target'
+                    ? {
+                        type,
+                        timesPerWeek:
+                          typeof rawSched?.timesPerWeek === 'number' &&
+                          Number.isFinite(rawSched.timesPerWeek)
+                            ? Math.max(1, Math.min(7, Math.round(rawSched.timesPerWeek)))
+                            : 3,
+                      }
+                    : { type };
+
+              return {
+                id: h.id,
+                name: h.name,
+                color: validHabitColors.has(h.color) ? h.color : 'orange',
+                schedule,
+                completedDates: Array.isArray(h.completedDates)
+                  ? [...new Set(h.completedDates.filter((d): d is string => typeof d === 'string'))]
+                  : [],
+                createdAt: typeof h.createdAt === 'string' ? h.createdAt : new Date().toISOString(),
+              };
+            }),
+        }
+      : defaultHabits;
+
   return {
     schemaVersion: 1,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
@@ -167,6 +234,7 @@ export function normalizeAppData(raw: Partial<AppData> & Pick<AppData, 'schemaVe
     diary,
     music,
     focus,
+    habits,
   };
 }
 

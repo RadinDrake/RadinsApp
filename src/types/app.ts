@@ -1,11 +1,12 @@
 import type { DiaryData } from './diary';
 import type { FocusData } from './focus';
+import type { HabitsData } from './habits';
 import type { MusicData, MusicScanResult } from './music';
 import type { SortOption, TodoData } from './todo';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
-export type ModuleId = 'todo' | 'diary' | 'music' | 'focus';
+export type ModuleId = 'todo' | 'diary' | 'music' | 'focus' | 'habits';
 
 export interface AppSettings {
   theme: ThemePreference;
@@ -22,6 +23,7 @@ export interface AppData {
   diary: DiaryData;
   music: MusicData;
   focus: FocusData;
+  habits: HabitsData;
 }
 
 export interface StorageInfo {

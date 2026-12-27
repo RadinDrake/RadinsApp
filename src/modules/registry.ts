@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { BookOpen, CheckSquare, Music, Timer } from 'lucide-react';
+import { BookOpen, CheckSquare, Flame, Music, Timer } from 'lucide-react';
 import type { ModuleId } from '../types/app';
 
 export interface AppModuleDefinition {
@@ -22,6 +22,13 @@ export const APP_MODULES: AppModuleDefinition[] = [
     shortName: 'Plans',
     description: 'Checklists, work plans, and deadlines',
     icon: CheckSquare,
+  },
+  {
+    id: 'habits',
+    name: 'Habit Tracker',
+    shortName: 'Habits',
+    description: 'Daily and weekly habits, streaks, calendar heatmap, and stats',
+    icon: Flame,
   },
   {
     id: 'focus',

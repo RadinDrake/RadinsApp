@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { AppData, AppSettings, ModuleId, StorageInfo } from '../types/app';
 import type { DiaryEntry } from '../types/diary';
 import type { FocusData, FocusSession } from '../types/focus';
+import type { Habit, HabitColor, HabitSchedule } from '../types/habits';
 import type { MusicData } from '../types/music';
 import type { ActiveNav, ListColor, PlanStep, PlanTask, SortOption, TaskList } from '../types/todo';
 import {
@@ -96,6 +97,15 @@ interface AppStoreValue {
   ) => FocusSession;
   markFocusSessionTaskCompleted: (sessionId: string) => void;
   deleteFocusSession: (sessionId: string) => void;
+
+  // Habit tracker operations
+  addHabit: (input: { name: string; color: HabitColor; schedule: HabitSchedule }) => Habit;
+  updateHabit: (
+    habitId: string,
+    patch: Partial<Pick<Habit, 'name' | 'color' | 'schedule'>>,
+  ) => void;
+  toggleHabitDate: (habitId: string, date: string) => void;
+  deleteHabit: (habitId: string) => void;
 
   // Settings & backup
   updateSettings: (patch: Partial<AppSettings>) => void;
@@ -815,6 +825,100 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [data.focus.sessions, dismissToast, persistNext, showToast],
   );
 
+  const addHabit = useCallback(
+    (input: { name: string; color: HabitColor; schedule: HabitSchedule }): Habit => {
+      const created: Habit = {
+        id: makeId('habit'),
+        name: input.name.trim(),
+        color: input.color,
+        schedule: input.schedule,
+        completedDates: [],
+        createdAt: new Date().toISOString(),
+      };
+      persistNext((prev) => ({
+        ...prev,
+        habits: {
+          habits: [created, ...prev.habits.habits],
+        },
+      }));
+      return created;
+    },
+    [persistNext],
+  );
+
+  const updateHabit = useCallback(
+    (
+      habitId: string,
+      patch: Partial<Pick<Habit, 'name' | 'color' | 'schedule'>>,
+    ) => {
+      persistNext((prev) => ({
+        ...prev,
+        habits: {
+          habits: prev.habits.habits.map((h) =>
+            h.id === habitId
+              ? {
+                  ...h,
+                  ...patch,
+                  name: patch.name !== undefined ? patch.name.trim() : h.name,
+                }
+              : h,
+          ),
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const toggleHabitDate = useCallback(
+    (habitId: string, date: string) => {
+      const target = data.habits.habits.find((h) => h.id === habitId);
+      const alreadyDone = target?.completedDates.includes(date) ?? false;
+      if (target && !alreadyDone) {
+        playTaskCompleteSound();
+      }
+      persistNext((prev) => ({
+        ...prev,
+        habits: {
+          habits: prev.habits.habits.map((h) => {
+            if (h.id !== habitId) return h;
+            const exists = h.completedDates.includes(date);
+            const completedDates = exists
+              ? h.completedDates.filter((d) => d !== date)
+              : [...h.completedDates, date].sort();
+            return { ...h, completedDates };
+          }),
+        },
+      }));
+    },
+    [data.habits.habits, persistNext],
+  );
+
+  const deleteHabit = useCallback(
+    (habitId: string) => {
+      const deleted = data.habits.habits.find((h) => h.id === habitId);
+      if (!deleted) return;
+      persistNext((prev) => ({
+        ...prev,
+        habits: {
+          habits: prev.habits.habits.filter((h) => h.id !== habitId),
+        },
+      }));
+      showToast(`Deleted habit "${deleted.name}"`, {
+        label: 'Undo',
+        onAction: () => {
+          persistNext((prev) => ({
+            ...prev,
+            habits: {
+              habits: [deleted, ...prev.habits.habits],
+            },
+          }));
+          dismissToast();
+        },
+      });
+    },
+    [data.habits.habits, dismissToast, persistNext, showToast],
+  );
+
   const updateSettings = useCallback(
     (patch: Partial<AppSettings>) => {
       if (patch.defaultSort) {
@@ -888,6 +992,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       recordFocusSession,
       markFocusSessionTaskCompleted,
       deleteFocusSession,
+      addHabit,
+      updateHabit,
+      toggleHabitDate,
+      deleteHabit,
       updateSettings,
       replaceAllData,
     }),
@@ -931,6 +1039,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       recordFocusSession,
       markFocusSessionTaskCompleted,
       deleteFocusSession,
+      addHabit,
+      updateHabit,
+      toggleHabitDate,
+      deleteHabit,
       updateSettings,
       replaceAllData,
     ],

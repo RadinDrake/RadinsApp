@@ -95,55 +95,59 @@ export function TitleBar() {
         </span>
       </div>
 
-      {/* Center: Global search */}
-      <div className="app-no-drag flex-1 max-w-md mx-4">
-        <div
-          className="flex items-center gap-2 h-7.5 px-2.5 rounded-md border transition-colors focus-within:ring-2 focus-within:ring-[#e95420]/35"
-          style={{
-            backgroundColor: 'var(--win-bg-card)',
-            borderColor: 'var(--win-border-strong)',
-          }}
-        >
-          <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--win-text-tertiary)' }} />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={
-              activeModule === 'diary'
-                ? 'Search diary entries... (Ctrl+K)'
-                : activeModule === 'music'
-                  ? 'Search songs, artists, or folders... (Ctrl+K)'
-                  : activeModule === 'focus'
-                    ? 'Search focus sessions... (Ctrl+K)'
-                    : 'Search plans, notes, or steps... (Ctrl+K)'
-            }
-            aria-label={
-              activeModule === 'diary'
-                ? 'Search diary entries'
-                : activeModule === 'music'
-                  ? 'Search music'
-                  : activeModule === 'focus'
-                    ? 'Search focus sessions'
-                    : 'Search plans'
-            }
-            className="w-full bg-transparent text-xs outline-none placeholder:text-[var(--win-text-tertiary)]"
-            style={{ color: 'var(--win-text-primary)' }}
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search"
-              className="p-0.5 rounded hover:bg-[var(--win-bg-hover)]"
-              style={{ color: 'var(--win-text-secondary)' }}
-            >
-              <X className="w-3 h-3" />
-            </button>
-          )}
+      {/* Center: Global search (hidden in Focus mode) */}
+      {activeModule === 'focus' ? (
+        <div className="flex-1" />
+      ) : (
+        <div className="app-no-drag flex-1 max-w-md mx-4">
+          <div
+            className="flex items-center gap-2 h-7.5 px-2.5 rounded-md border transition-colors focus-within:ring-2 focus-within:ring-[#e95420]/35"
+            style={{
+              backgroundColor: 'var(--win-bg-card)',
+              borderColor: 'var(--win-border-strong)',
+            }}
+          >
+            <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--win-text-tertiary)' }} />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                activeModule === 'diary'
+                  ? 'Search diary entries... (Ctrl+K)'
+                  : activeModule === 'music'
+                    ? 'Search songs, artists, or folders... (Ctrl+K)'
+                    : activeModule === 'habits'
+                      ? 'Filter habits... (Ctrl+K)'
+                      : 'Search plans, notes, or steps... (Ctrl+K)'
+              }
+              aria-label={
+                activeModule === 'diary'
+                  ? 'Search diary entries'
+                  : activeModule === 'music'
+                    ? 'Search music'
+                    : activeModule === 'habits'
+                      ? 'Search habits'
+                      : 'Search plans'
+              }
+              className="w-full bg-transparent text-xs outline-none placeholder:text-[var(--win-text-tertiary)]"
+              style={{ color: 'var(--win-text-primary)' }}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="p-0.5 rounded hover:bg-[var(--win-bg-hover)]"
+                style={{ color: 'var(--win-text-secondary)' }}
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Right: Save status + theme toggle + custom window controls (left to right: Close, Fullscreen/Maximize, Minimize) */}
       <div className="app-no-drag flex items-center gap-2 pr-0.5">
