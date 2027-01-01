@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, Notification, p
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AppData } from '../src/types/app';
+import { configureGpuAcceleration } from './gpu';
 import { createAudioStreamResponse, resolveSafeTrackPath, scanMusicDirectory } from './music';
 import { FileDataStore, isValidAppData } from './storage';
 
@@ -18,6 +19,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 app.setName('RadinsApp');
+configureGpuAcceleration(app);
 
 let mainWindow: BrowserWindow | null = null;
 let store: FileDataStore | null = null;

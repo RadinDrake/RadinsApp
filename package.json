@@ -7,11 +7,11 @@
   "scripts": {
     "dev": "concurrently -k \"npm:dev:vite\" \"npm:dev:electron\"",
     "dev:vite": "vite",
-    "dev:electron": "wait-on http://localhost:5173 && npm run build:electron && electron --no-sandbox --ozone-platform-hint=auto . --dev",
+    "dev:electron": "wait-on http://localhost:5173 && npm run build:electron && electron --no-sandbox . --dev",
     "build:electron": "esbuild electron/main.ts --bundle --platform=node --target=node20 --external:electron --outfile=dist-electron/main.js && esbuild electron/preload.ts --bundle --platform=node --target=node20 --external:electron --outfile=dist-electron/preload.js",
     "build:web": "tsc --noEmit && vite build",
     "build": "npm run build:web && npm run build:electron",
-    "start": "npm run build && electron --no-sandbox --ozone-platform-hint=auto .",
+    "start": "npm run build && electron --no-sandbox .",
     "package:linux": "npm run build && electron-builder --linux --dir",
     "dist:linux": "npm run build && electron-builder --linux",
     "dist:deb": "npm run build && electron-builder --linux deb",
