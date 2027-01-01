@@ -1,3 +1,4 @@
+import type { CustomizationData } from './customization';
 import type { DiaryData } from './diary';
 import type { FocusData } from './focus';
 import type { HabitsData } from './habits';
@@ -19,6 +20,7 @@ export interface AppData {
   schemaVersion: 1;
   updatedAt: string;
   settings: AppSettings;
+  customization: CustomizationData;
   todo: TodoData;
   diary: DiaryData;
   music: MusicData;

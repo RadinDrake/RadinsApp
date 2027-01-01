@@ -132,20 +132,17 @@ export function DiaryModule() {
     <div className="flex-1 flex min-w-0 min-h-0 overflow-hidden">
       <DiarySidebar selectedDate={selectedDate} onSelectDate={setSelectedDate} />
 
-      <main
-        className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden"
-        style={{ backgroundColor: 'var(--win-bg-canvas)' }}
-      >
+      <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden theme-canvas">
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-5">
           <div className="max-w-3xl mx-auto space-y-5">
             {/* Day Header */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  className="w-10 h-10 theme-control flex items-center justify-center shrink-0 shadow-xs"
                   style={{
-                    backgroundColor: 'rgba(124, 58, 237, 0.12)',
-                    color: '#7c3aed',
+                    background: 'var(--win-hero-gradient)',
+                    color: 'var(--win-accent-contrast)',
                   }}
                 >
                   <BookOpen className="w-5 h-5" />
@@ -162,7 +159,7 @@ export function DiaryModule() {
                       className="px-2 py-0.5 rounded-full text-[11px] font-semibold"
                       style={{
                         backgroundColor: 'var(--win-accent-soft)',
-                        color: 'var(--win-accent)',
+                        color: 'var(--win-accent-text)',
                       }}
                     >
                       Today
@@ -211,9 +208,8 @@ export function DiaryModule() {
             {(hasContent || isEditingFull) && (
               <section
                 aria-label="Saved diary text"
-                className="rounded-xl border shadow-xs overflow-hidden"
+                className="theme-card border overflow-hidden"
                 style={{
-                  backgroundColor: 'var(--win-bg-card)',
                   borderColor: 'var(--win-border-strong)',
                 }}
               >
@@ -241,8 +237,11 @@ export function DiaryModule() {
                         <button
                           type="button"
                           onClick={handleSaveFullEdit}
-                          className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-semibold text-white cursor-pointer"
-                          style={{ backgroundColor: '#e95420' }}
+                          className="inline-flex items-center gap-1 px-3 py-1 theme-control text-xs font-semibold cursor-pointer"
+                          style={{
+                            backgroundColor: 'var(--win-accent)',
+                            color: 'var(--win-accent-contrast)',
+                          }}
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>Save Changes</span>
@@ -269,7 +268,13 @@ export function DiaryModule() {
                     {renderedBlocks.map((block) => (
                       <div key={block.key} className="space-y-1">
                         {block.time && (
-                          <div className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-purple-500/12 text-purple-700 dark:bg-purple-400/20 dark:text-purple-200">
+                          <div
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md"
+                            style={{
+                              backgroundColor: 'var(--win-accent-secondary-soft)',
+                              color: 'var(--win-accent-secondary-text)',
+                            }}
+                          >
                             <Clock className="w-3 h-3" />
                             <span>{block.time}</span>
                           </div>
@@ -292,9 +297,8 @@ export function DiaryModule() {
             {!isEditingFull && (
               <form
                 onSubmit={handleAppendSubmit}
-                className="rounded-xl border shadow-xs transition-shadow focus-within:shadow-md overflow-hidden"
+                className="theme-card border transition-shadow focus-within:shadow-md overflow-hidden"
                 style={{
-                  backgroundColor: 'var(--win-bg-card)',
                   borderColor: 'var(--win-border-strong)',
                 }}
               >
@@ -355,7 +359,8 @@ export function DiaryModule() {
                       type="checkbox"
                       checked={data.diary.includeTimestamps}
                       onChange={(e) => setDiaryIncludeTimestamps(e.target.checked)}
-                      className="w-3.5 h-3.5 accent-[#e95420]"
+                      className="w-3.5 h-3.5"
+                      style={{ accentColor: 'var(--win-accent)' }}
                     />
                     <span>Add time stamp to each part</span>
                   </label>
@@ -363,8 +368,11 @@ export function DiaryModule() {
                   <button
                     type="submit"
                     disabled={!draftAddition.trim()}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity disabled:opacity-40 cursor-pointer"
-                    style={{ backgroundColor: '#e95420' }}
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 theme-control text-xs font-semibold transition-opacity disabled:opacity-40 cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--win-accent)',
+                      color: 'var(--win-accent-contrast)',
+                    }}
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
                     <span>{hasContent ? 'Add to Diary' : 'Save Entry'}</span>
@@ -376,9 +384,8 @@ export function DiaryModule() {
             {/* Lesson of the day card — available for every day */}
             <section
               aria-label="Lesson of the day section"
-              className="rounded-xl border shadow-xs overflow-hidden"
+              className="theme-card border overflow-hidden"
               style={{
-                backgroundColor: 'var(--win-bg-card)',
                 borderColor: 'var(--win-border-strong)',
               }}
             >
@@ -389,7 +396,7 @@ export function DiaryModule() {
                     className="inline-flex items-center gap-2 text-xs font-semibold"
                     style={{ color: 'var(--win-text-primary)' }}
                   >
-                    <Lightbulb className="w-4 h-4 text-amber-500" />
+                    <Lightbulb className="w-4 h-4" style={{ color: 'var(--win-accent-secondary)' }} />
                     <span>Lesson of the day</span>
                   </label>
 
@@ -401,8 +408,11 @@ export function DiaryModule() {
                       <button
                         type="button"
                         onClick={() => handleSaveLesson(true)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold text-white cursor-pointer"
-                        style={{ backgroundColor: '#e95420' }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 theme-control text-[11px] font-semibold cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--win-accent)',
+                          color: 'var(--win-accent-contrast)',
+                        }}
                       >
                         <Check className="w-3 h-3" />
                         <span>Save</span>

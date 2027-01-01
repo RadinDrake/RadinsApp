@@ -88,6 +88,7 @@ export function HabitsModule() {
     data,
     searchQuery,
     resolvedTheme,
+    activeModuleTheme,
     addHabit,
     updateHabit,
     toggleHabitDate,
@@ -96,6 +97,7 @@ export function HabitsModule() {
 
   const todayStr = toLocalDateString();
   const isDark = resolvedTheme === 'dark';
+  const moduleAccentHex = activeModuleTheme.effectiveConfig.accentColor;
 
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
   const [heatmapHabitId, setHeatmapHabitId] = useState<string>('all');
@@ -121,10 +123,10 @@ export function HabitsModule() {
   }, [habits, heatmapHabitId]);
 
   const heatmapAccentHex = useMemo(() => {
-    if (!effectiveHeatmapHabitId) return '#e95420';
+    if (!effectiveHeatmapHabitId) return moduleAccentHex;
     const found = habits.find((h) => h.id === effectiveHeatmapHabitId);
-    return found ? HABIT_COLOR_MAP[found.color].hex : '#e95420';
-  }, [effectiveHeatmapHabitId, habits]);
+    return found ? HABIT_COLOR_MAP[found.color].hex : moduleAccentHex;
+  }, [effectiveHeatmapHabitId, habits, moduleAccentHex]);
 
   const heatmapWeeks = useMemo(
     () => buildHeatmapGrid(habits, todayStr, 16, effectiveHeatmapHabitId),
@@ -225,10 +227,7 @@ export function HabitsModule() {
   return (
     <div className="flex-1 flex min-w-0 min-h-0 overflow-hidden">
       {/* Main Habit Check-in Area */}
-      <main
-        className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden"
-        style={{ backgroundColor: 'var(--win-bg-canvas)' }}
-      >
+      <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden theme-canvas">
         {/* Header */}
         <div
           className="px-6 pt-5 pb-3.5 border-b flex flex-wrap items-center justify-between gap-3 shrink-0"
@@ -236,10 +235,10 @@ export function HabitsModule() {
         >
           <div className="flex items-center gap-3">
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              className="w-10 h-10 theme-control flex items-center justify-center shrink-0 shadow-xs"
               style={{
-                backgroundColor: 'var(--win-accent-soft)',
-                color: 'var(--win-accent)',
+                background: 'var(--win-hero-gradient)',
+                color: 'var(--win-accent-contrast)',
               }}
             >
               <Flame className="w-5 h-5" />
@@ -260,7 +259,7 @@ export function HabitsModule() {
           <div className="flex items-center gap-2.5">
             {/* Daily / Weekly Filter */}
             <div
-              className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border"
+              className="inline-flex items-center gap-0.5 p-0.5 theme-control border"
               style={{
                 backgroundColor: 'var(--win-bg-layer)',
                 borderColor: 'var(--win-border)',
@@ -273,10 +272,10 @@ export function HabitsModule() {
                     key={tab}
                     type="button"
                     onClick={() => setFilterTab(tab)}
-                    className="px-2.5 py-1 rounded-md text-xs font-medium capitalize transition-colors cursor-pointer"
+                    className="px-2.5 py-1 theme-control text-xs font-medium capitalize transition-colors cursor-pointer"
                     style={{
-                      backgroundColor: active ? '#e95420' : 'transparent',
-                      color: active ? '#ffffff' : 'var(--win-text-secondary)',
+                      backgroundColor: active ? 'var(--win-accent)' : 'transparent',
+                      color: active ? 'var(--win-accent-contrast)' : 'var(--win-text-secondary)',
                     }}
                   >
                     {tab}
@@ -288,8 +287,11 @@ export function HabitsModule() {
             <button
               type="button"
               onClick={openCreateForm}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white shadow-xs transition-transform active:scale-95 cursor-pointer"
-              style={{ backgroundColor: '#e95420' }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 theme-control text-xs font-semibold shadow-xs transition-transform active:scale-95 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--win-accent)',
+                color: 'var(--win-accent-contrast)',
+              }}
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New Habit</span>
@@ -304,9 +306,8 @@ export function HabitsModule() {
             <form
               onSubmit={handleSubmitForm}
               aria-label={editingHabitId ? 'Edit habit' : 'Create habit'}
-              className="p-4 rounded-2xl border space-y-3.5 shadow-xs"
+              className="p-4 theme-card border space-y-3.5"
               style={{
-                backgroundColor: 'var(--win-bg-card)',
                 borderColor: 'var(--win-accent)',
               }}
             >
@@ -335,7 +336,7 @@ export function HabitsModule() {
                 placeholder="e.g. Read 10 pages, Go to the gym, Sleep before midnight..."
                 aria-label="Habit name"
                 autoFocus
-                className="w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-[#e95420]/30"
+                className="w-full px-3 py-2 theme-control border text-sm outline-none focus:ring-2 focus:ring-[var(--win-accent)]/30"
                 style={{
                   backgroundColor: 'var(--win-bg-layer)',
                   borderColor: 'var(--win-border-strong)',
@@ -392,9 +393,11 @@ export function HabitsModule() {
                           aria-pressed={active}
                           className="px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors cursor-pointer"
                           style={{
-                            backgroundColor: active ? '#e95420' : 'var(--win-bg-layer)',
-                            borderColor: active ? '#e95420' : 'var(--win-border-strong)',
-                            color: active ? '#ffffff' : 'var(--win-text-secondary)',
+                            backgroundColor: active ? 'var(--win-accent)' : 'var(--win-bg-layer)',
+                            borderColor: active ? 'var(--win-accent)' : 'var(--win-border-strong)',
+                            color: active
+                              ? 'var(--win-accent-contrast)'
+                              : 'var(--win-text-secondary)',
                           }}
                         >
                           {day.label}
@@ -419,9 +422,11 @@ export function HabitsModule() {
                           aria-label={`${count} times per week`}
                           className="w-7 h-7 rounded-md border text-xs font-semibold transition-colors cursor-pointer"
                           style={{
-                            backgroundColor: active ? '#e95420' : 'var(--win-bg-layer)',
-                            borderColor: active ? '#e95420' : 'var(--win-border-strong)',
-                            color: active ? '#ffffff' : 'var(--win-text-secondary)',
+                            backgroundColor: active ? 'var(--win-accent)' : 'var(--win-bg-layer)',
+                            borderColor: active ? 'var(--win-accent)' : 'var(--win-border-strong)',
+                            color: active
+                              ? 'var(--win-accent-contrast)'
+                              : 'var(--win-text-secondary)',
                           }}
                         >
                           {count}
@@ -479,8 +484,11 @@ export function HabitsModule() {
                   <button
                     type="submit"
                     disabled={!nameInput.trim()}
-                    className="px-4 py-1.5 rounded-lg text-xs font-semibold text-white disabled:opacity-45 cursor-pointer"
-                    style={{ backgroundColor: '#e95420' }}
+                    className="px-4 py-1.5 theme-control text-xs font-semibold disabled:opacity-45 cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--win-accent)',
+                      color: 'var(--win-accent-contrast)',
+                    }}
                   >
                     {editingHabitId ? 'Save Changes' : 'Add Habit'}
                   </button>
@@ -492,9 +500,8 @@ export function HabitsModule() {
           {/* Empty State with Quick-Add Examples */}
           {habits.length === 0 ? (
             <div
-              className="rounded-2xl border p-6 text-center space-y-4"
+              className="theme-card border p-6 text-center space-y-4"
               style={{
-                backgroundColor: 'var(--win-bg-card)',
                 borderColor: 'var(--win-border)',
               }}
             >
@@ -580,9 +587,8 @@ export function HabitsModule() {
                   <div
                     key={habit.id}
                     data-testid={`habit-card-${habit.id}`}
-                    className="group rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 transition-colors"
+                    className="group theme-card border px-4 py-3 flex flex-wrap items-center justify-between gap-3 transition-colors"
                     style={{
-                      backgroundColor: 'var(--win-bg-card)',
                       borderColor: doneToday ? palette.hex : 'var(--win-border)',
                     }}
                   >
@@ -771,9 +777,8 @@ export function HabitsModule() {
       {/* Right Sidebar: Completion Statistics & Calendar Heatmap */}
       <aside
         aria-label="Habit statistics and heatmap"
-        className="w-[348px] shrink-0 flex flex-col border-l overflow-y-auto"
+        className="w-[348px] shrink-0 flex flex-col border-l overflow-y-auto theme-sidebar"
         style={{
-          backgroundColor: 'var(--win-bg-layer)',
           borderColor: 'var(--win-border)',
         }}
       >
@@ -788,9 +793,8 @@ export function HabitsModule() {
 
           <div className="grid grid-cols-2 gap-2">
             <div
-              className="p-3 rounded-xl border space-y-1.5"
+              className="p-3 theme-card border space-y-1.5"
               style={{
-                backgroundColor: 'var(--win-bg-card)',
                 borderColor: 'var(--win-border)',
               }}
             >
@@ -800,7 +804,7 @@ export function HabitsModule() {
               <div
                 data-testid="habits-stat-today"
                 className="text-lg font-bold tabular-nums leading-none"
-                style={{ color: 'var(--win-accent)' }}
+                style={{ color: 'var(--win-accent-text)' }}
               >
                 {overview.completedToday} / {overview.dueToday}
               </div>
@@ -812,16 +816,15 @@ export function HabitsModule() {
                   className="h-full rounded-full transition-all duration-300"
                   style={{
                     width: `${todayProgressPct}%`,
-                    backgroundColor: '#e95420',
+                    backgroundColor: 'var(--win-accent)',
                   }}
                 />
               </div>
             </div>
 
             <div
-              className="p-3 rounded-xl border space-y-1"
+              className="p-3 theme-card border space-y-1.5"
               style={{
-                backgroundColor: 'var(--win-bg-card)',
                 borderColor: 'var(--win-border)',
               }}
             >
@@ -833,7 +836,7 @@ export function HabitsModule() {
                 className="text-lg font-bold tabular-nums leading-none flex items-center gap-1"
                 style={{ color: 'var(--win-text-primary)' }}
               >
-                <Flame className="w-4 h-4 text-[#e95420]" />
+                <Flame className="w-4 h-4" style={{ color: 'var(--win-accent)' }} />
                 <span>{overview.bestStreakLabel}</span>
               </div>
               <div className="text-[10px]" style={{ color: 'var(--win-text-tertiary)' }}>
@@ -842,9 +845,8 @@ export function HabitsModule() {
             </div>
 
             <div
-              className="p-3 rounded-xl border space-y-1"
+              className="p-3 theme-card border space-y-1"
               style={{
-                backgroundColor: 'var(--win-bg-card)',
                 borderColor: 'var(--win-border)',
               }}
             >
@@ -854,16 +856,15 @@ export function HabitsModule() {
               <div
                 data-testid="habits-stat-rate"
                 className="text-lg font-bold tabular-nums leading-none"
-                style={{ color: '#10b981' }}
+                style={{ color: 'var(--win-accent-secondary-text)' }}
               >
                 {overview.completionRate30d}%
               </div>
             </div>
 
             <div
-              className="p-3 rounded-xl border space-y-1"
+              className="p-3 theme-card border space-y-1"
               style={{
-                backgroundColor: 'var(--win-bg-card)',
                 borderColor: 'var(--win-border)',
               }}
             >
@@ -915,9 +916,8 @@ export function HabitsModule() {
 
           <div
             aria-label="Habit completion calendar heatmap"
-            className="p-3 rounded-xl border space-y-2"
+            className="p-3 theme-card border space-y-2"
             style={{
-              backgroundColor: 'var(--win-bg-card)',
               borderColor: 'var(--win-border)',
             }}
           >

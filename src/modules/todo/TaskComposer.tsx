@@ -106,11 +106,10 @@ export function TaskComposer() {
   const nextWeekStr = getOffsetDateString(7);
 
   return (
-    <form
+      <form
       onSubmit={handleSubmit}
-      className="rounded-xl border shadow-xs transition-shadow focus-within:shadow-md"
+      className="theme-card border overflow-hidden transition-shadow focus-within:shadow-md"
       style={{
-        backgroundColor: 'var(--win-bg-card)',
         borderColor: 'var(--win-border-strong)',
       }}
     >
@@ -142,8 +141,11 @@ export function TaskComposer() {
         <button
           type="submit"
           disabled={!title.trim()}
-          className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity disabled:opacity-40 cursor-pointer shrink-0"
-          style={{ backgroundColor: '#e95420' }}
+          className="px-3.5 py-1.5 theme-control text-xs font-semibold transition-opacity disabled:opacity-40 cursor-pointer shrink-0"
+          style={{
+            backgroundColor: 'var(--win-accent)',
+            color: 'var(--win-accent-contrast)',
+          }}
         >
           Save Plan
         </button>

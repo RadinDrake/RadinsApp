@@ -1,3 +1,4 @@
+import { CustomizationDrawer } from './components/CustomizationDrawer';
 import { FocusCompletionModal } from './components/FocusCompletionModal';
 import { ModuleRail } from './components/ModuleRail';
 import { MusicPlayerBar } from './components/MusicPlayerBar';
@@ -14,12 +15,23 @@ import { FocusTimerProvider } from './store/useFocusTimer';
 import { MusicPlayerProvider } from './store/useMusicPlayer';
 
 function AppShell() {
-  const { activeModule, isLoaded } = useAppStore();
+  const { activeModule, isLoaded, activeModuleTheme } = useAppStore();
+  const { effectiveConfig, resolvedColorMode } = activeModuleTheme;
 
   return (
     <div
+      data-testid="app-shell"
+      data-active-module={activeModule}
+      data-theme-mode={resolvedColorMode}
+      data-bg-style={effectiveConfig.backgroundStyle}
+      data-card-style={effectiveConfig.cardStyle}
+      data-corner-style={effectiveConfig.cornerStyle}
+      data-font-style={effectiveConfig.fontStyle}
       className="h-screen w-screen flex flex-col overflow-hidden"
-      style={{ backgroundColor: 'var(--win-bg-canvas)' }}
+      style={{
+        backgroundColor: 'var(--win-bg-canvas)',
+        fontFamily: 'var(--win-font-family)',
+      }}
     >
       <TitleBar />
 
@@ -48,6 +60,7 @@ function AppShell() {
 
       <MusicPlayerBar />
 
+      <CustomizationDrawer />
       <FocusCompletionModal />
       <SettingsModal />
       <Toast />

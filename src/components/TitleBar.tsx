@@ -6,6 +6,7 @@ import {
   Minimize2,
   Minus,
   Moon,
+  Palette,
   Search,
   Sun,
   X,
@@ -21,7 +22,9 @@ export function TitleBar() {
     saveStatus,
     lastSavedAt,
     resolvedTheme,
-    updateSettings,
+    isCustomizeOpen,
+    setCustomizeOpen,
+    toggleActiveThemeMode,
   } = useAppStore();
 
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -69,15 +72,18 @@ export function TitleBar() {
       onDoubleClick={() => void handleToggleMaximize()}
       className="app-drag h-11 shrink-0 flex items-center justify-between px-3 border-b select-none"
       style={{
-        backgroundColor: 'var(--win-bg-canvas)',
+        backgroundColor: 'var(--win-bg-layer)',
         borderColor: 'var(--win-border)',
       }}
     >
       {/* Left: Brand mark */}
       <div className="flex items-center gap-2.5 pl-1 min-w-[180px]">
         <div
-          className="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold text-white shadow-xs"
-          style={{ background: 'linear-gradient(135deg, #e95420 0%, #77216f 100%)' }}
+          className="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold shadow-xs"
+          style={{
+            background: 'var(--win-hero-gradient)',
+            color: 'var(--win-accent-contrast)',
+          }}
         >
           R
         </div>
@@ -85,10 +91,10 @@ export function TitleBar() {
           Radin&apos;s App
         </span>
         <span
-          className="text-[10px] font-medium px-1.5 py-0.5 rounded"
+          className="text-[10px] font-semibold px-1.5 py-0.5 rounded"
           style={{
             backgroundColor: 'var(--win-accent-soft)',
-            color: 'var(--win-accent)',
+            color: 'var(--win-accent-text)',
           }}
         >
           Ubuntu
@@ -101,7 +107,7 @@ export function TitleBar() {
       ) : (
         <div className="app-no-drag flex-1 max-w-md mx-4">
           <div
-            className="flex items-center gap-2 h-7.5 px-2.5 rounded-md border transition-colors focus-within:ring-2 focus-within:ring-[#e95420]/35"
+            className="flex items-center gap-2 h-7.5 px-2.5 theme-control border transition-colors"
             style={{
               backgroundColor: 'var(--win-bg-card)',
               borderColor: 'var(--win-border-strong)',
@@ -149,8 +155,8 @@ export function TitleBar() {
         </div>
       )}
 
-      {/* Right: Save status + theme toggle + custom window controls (left to right: Close, Fullscreen/Maximize, Minimize) */}
-      <div className="app-no-drag flex items-center gap-2 pr-0.5">
+      {/* Right: Save status + Customize + theme toggle + custom window controls */}
+      <div className="app-no-drag flex items-center gap-1.5 pr-0.5">
         <div
           className="flex items-center gap-1.5 text-[11px] px-2 py-1 rounded-md"
           style={{
@@ -160,7 +166,7 @@ export function TitleBar() {
                 ? '#dc2626'
                 : saveStatus === 'saved'
                   ? 'var(--win-text-secondary)'
-                  : 'var(--win-accent)',
+                  : 'var(--win-accent-text)',
           }}
           title={
             savedTimeText
@@ -188,9 +194,24 @@ export function TitleBar() {
 
         <button
           type="button"
-          onClick={() =>
-            updateSettings({ theme: resolvedTheme === 'dark' ? 'light' : 'dark' })
-          }
+          onClick={() => setCustomizeOpen(!isCustomizeOpen)}
+          title="Customize theme, colors, and per-feature styles"
+          aria-label="Customize appearance"
+          aria-expanded={isCustomizeOpen}
+          className="inline-flex items-center gap-1.5 h-7.5 px-2.5 rounded-md border text-[11.5px] font-semibold transition-all cursor-pointer"
+          style={{
+            backgroundColor: isCustomizeOpen ? 'var(--win-accent)' : 'var(--win-accent-soft)',
+            borderColor: isCustomizeOpen ? 'var(--win-accent)' : 'var(--win-border)',
+            color: isCustomizeOpen ? 'var(--win-accent-contrast)' : 'var(--win-accent-text)',
+          }}
+        >
+          <Palette className="w-3.5 h-3.5" />
+          <span>Customize</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleActiveThemeMode}
           title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           aria-label="Toggle theme"
           className="w-7.5 h-7.5 rounded-md flex items-center justify-center transition-colors hover:bg-[var(--win-bg-hover)] cursor-pointer"
@@ -246,8 +267,11 @@ export function TitleBar() {
             onClick={() => void window.radinApi?.closeWindow?.()}
             aria-label="Close window"
             title="Close"
-            className="w-6.5 h-6.5 rounded-full flex items-center justify-center text-white transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-            style={{ backgroundColor: '#e95420' }}
+            className="w-6.5 h-6.5 rounded-full flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--win-accent)',
+              color: 'var(--win-accent-contrast)',
+            }}
           >
             <X className="w-3.5 h-3.5 stroke-[2.5]" />
           </button>

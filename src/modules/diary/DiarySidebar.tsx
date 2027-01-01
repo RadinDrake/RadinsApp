@@ -45,9 +45,8 @@ export function DiarySidebar({ selectedDate, onSelectDate }: DiarySidebarProps) 
   return (
     <aside
       aria-label="Diary entries"
-      className="w-[244px] shrink-0 flex flex-col border-r select-none"
+      className="w-[244px] shrink-0 flex flex-col border-r select-none theme-sidebar"
       style={{
-        backgroundColor: 'var(--win-bg-layer)',
         borderColor: 'var(--win-border)',
       }}
     >
@@ -56,13 +55,14 @@ export function DiarySidebar({ selectedDate, onSelectDate }: DiarySidebarProps) 
         <button
           type="button"
           onClick={() => onSelectDate(todayStr)}
-          className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between px-3 py-2 theme-control text-xs font-semibold transition-colors cursor-pointer"
           style={{
-            backgroundColor: selectedDate === todayStr ? '#e95420' : 'var(--win-bg-card)',
-            color: selectedDate === todayStr ? '#ffffff' : 'var(--win-text-primary)',
+            backgroundColor: selectedDate === todayStr ? 'var(--win-accent)' : 'var(--win-bg-card)',
+            color:
+              selectedDate === todayStr ? 'var(--win-accent-contrast)' : 'var(--win-text-primary)',
             border:
               selectedDate === todayStr
-                ? '1px solid #e95420'
+                ? '1px solid var(--win-accent)'
                 : '1px solid var(--win-border-strong)',
           }}
         >

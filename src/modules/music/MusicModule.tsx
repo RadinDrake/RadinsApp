@@ -111,9 +111,8 @@ export function MusicModule() {
       {/* Left Library Sidebar */}
       <aside
         aria-label="Music library"
-        className="w-[236px] shrink-0 flex flex-col border-r select-none"
+        className="w-[236px] shrink-0 flex flex-col border-r select-none theme-sidebar"
         style={{
-          backgroundColor: 'var(--win-bg-layer)',
           borderColor: 'var(--win-border)',
         }}
       >
@@ -121,7 +120,7 @@ export function MusicModule() {
           <button
             type="button"
             onClick={() => setFilter({ kind: 'all' })}
-            className="relative w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-colors cursor-pointer"
+            className="relative w-full flex items-center justify-between px-3 py-2 theme-control text-[13px] transition-colors cursor-pointer"
             style={{
               backgroundColor: filter.kind === 'all' ? 'var(--win-bg-hover)' : 'transparent',
               color: 'var(--win-text-primary)',
@@ -129,10 +128,13 @@ export function MusicModule() {
             }}
           >
             {filter.kind === 'all' && (
-              <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[#1db954]" />
+              <span
+                className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full"
+                style={{ backgroundColor: 'var(--win-accent)' }}
+              />
             )}
             <span className="inline-flex items-center gap-2.5">
-              <Library className="w-4 h-4 text-[#1db954]" />
+              <Library className="w-4 h-4" style={{ color: 'var(--win-accent)' }} />
               <span>All Songs</span>
             </span>
             <span className="text-xs tabular-nums" style={{ color: 'var(--win-text-secondary)' }}>
@@ -143,7 +145,7 @@ export function MusicModule() {
           <button
             type="button"
             onClick={() => setFilter({ kind: 'liked' })}
-            className="relative w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-colors cursor-pointer"
+            className="relative w-full flex items-center justify-between px-3 py-2 theme-control text-[13px] transition-colors cursor-pointer"
             style={{
               backgroundColor: filter.kind === 'liked' ? 'var(--win-bg-hover)' : 'transparent',
               color: 'var(--win-text-primary)',
@@ -151,7 +153,10 @@ export function MusicModule() {
             }}
           >
             {filter.kind === 'liked' && (
-              <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[#1db954]" />
+              <span
+                className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full"
+                style={{ backgroundColor: 'var(--win-accent)' }}
+              />
             )}
             <span className="inline-flex items-center gap-2.5">
               <Heart className="w-4 h-4 text-rose-500" fill={likedCount > 0 ? '#f43f5e' : 'none'} />
@@ -190,7 +195,7 @@ export function MusicModule() {
                   key={f.name}
                   type="button"
                   onClick={() => setFilter({ kind: 'folder', folder: f.name })}
-                  className="relative w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-colors cursor-pointer"
+                  className="relative w-full flex items-center justify-between px-3 py-2 theme-control text-[13px] transition-colors cursor-pointer"
                   style={{
                     backgroundColor: isActive ? 'var(--win-bg-hover)' : 'transparent',
                     color: 'var(--win-text-primary)',
@@ -198,10 +203,13 @@ export function MusicModule() {
                   }}
                 >
                   {isActive && (
-                    <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[#1db954]" />
+                    <span
+                      className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full"
+                      style={{ backgroundColor: 'var(--win-accent)' }}
+                    />
                   )}
                   <span className="inline-flex items-center gap-2 min-w-0">
-                    <Folder className="w-4 h-4 shrink-0 text-[#1db954]" />
+                    <Folder className="w-4 h-4 shrink-0" style={{ color: 'var(--win-accent)' }} />
                     <span className="truncate">{f.name}</span>
                   </span>
                   <span className="text-xs tabular-nums" style={{ color: 'var(--win-text-secondary)' }}>
@@ -262,30 +270,26 @@ export function MusicModule() {
       </aside>
 
       {/* Main Spotify-style Track Workspace */}
-      <main
-        className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden"
-        style={{ backgroundColor: 'var(--win-bg-canvas)' }}
-      >
+      <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden theme-canvas">
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-5">
           <div className="max-w-5xl mx-auto space-y-5">
             {/* Hero Header */}
             <div
-              className="rounded-2xl p-6 border flex flex-wrap items-end justify-between gap-4"
+              className="theme-card p-6 border flex flex-wrap items-end justify-between gap-4"
               style={{
-                background:
-                  'linear-gradient(135deg, rgba(29, 185, 84, 0.18) 0%, rgba(21, 128, 61, 0.06) 65%, var(--win-bg-card) 100%)',
+                background: 'var(--win-hero-wash)',
                 borderColor: 'var(--win-border-strong)',
               }}
             >
               <div className="flex items-center gap-4 min-w-0">
                 <div
-                  className="w-16 h-16 rounded-xl flex items-center justify-center shrink-0 shadow-md"
+                  className="w-16 h-16 theme-control flex items-center justify-center shrink-0 shadow-md"
                   style={{
                     background:
                       filter.kind === 'liked'
                         ? 'linear-gradient(135deg, #e11d48 0%, #7c3aed 100%)'
-                        : 'linear-gradient(135deg, #1db954 0%, #15803d 100%)',
-                    color: '#ffffff',
+                        : 'var(--win-hero-gradient)',
+                    color: filter.kind === 'liked' ? '#ffffff' : 'var(--win-accent-contrast)',
                   }}
                 >
                   {filter.kind === 'liked' ? (
@@ -298,7 +302,7 @@ export function MusicModule() {
                 <div className="min-w-0">
                   <span
                     className="text-[11px] font-bold uppercase tracking-wider"
-                    style={{ color: '#1db954' }}
+                    style={{ color: 'var(--win-accent-text)' }}
                   >
                     Offline Music Library
                   </span>
@@ -322,8 +326,11 @@ export function MusicModule() {
                   onClick={handleHeroPlay}
                   disabled={visibleTracks.length === 0}
                   aria-label={isPlayingFromVisible ? 'Pause playlist' : 'Play playlist'}
-                  className="w-12 h-12 rounded-full flex items-center justify-center text-white shadow-md transition-transform hover:scale-105 active:scale-95 disabled:opacity-40 cursor-pointer"
-                  style={{ backgroundColor: '#1db954' }}
+                  className="w-12 h-12 rounded-full flex items-center justify-center shadow-md transition-transform hover:scale-105 active:scale-95 disabled:opacity-40 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--win-accent)',
+                    color: 'var(--win-accent-contrast)',
+                  }}
                 >
                   {isPlayingFromVisible ? (
                     <Pause className="w-5 h-5 fill-current" />
@@ -338,9 +345,9 @@ export function MusicModule() {
                   aria-pressed={shuffle}
                   className="inline-flex items-center justify-center gap-1.5 min-w-[92px] px-3.5 py-2 rounded-full border text-xs font-semibold transition-colors cursor-pointer"
                   style={{
-                    backgroundColor: shuffle ? 'rgba(29, 185, 84, 0.14)' : 'var(--win-bg-card)',
-                    borderColor: shuffle ? '#1db954' : 'var(--win-border-strong)',
-                    color: shuffle ? '#1db954' : 'var(--win-text-primary)',
+                    backgroundColor: shuffle ? 'var(--win-accent-soft)' : 'var(--win-bg-card)',
+                    borderColor: shuffle ? 'var(--win-accent)' : 'var(--win-border-strong)',
+                    color: shuffle ? 'var(--win-accent-text)' : 'var(--win-text-primary)',
                   }}
                 >
                   <Shuffle className="w-3.5 h-3.5" />
@@ -367,13 +374,12 @@ export function MusicModule() {
             {/* Track List or Empty State */}
             {visibleTracks.length === 0 ? (
               <div
-                className="flex flex-col items-center justify-center text-center py-14 px-6 rounded-2xl border border-dashed space-y-3"
+                className="flex flex-col items-center justify-center text-center py-14 px-6 theme-card border border-dashed space-y-3"
                 style={{
-                  backgroundColor: 'var(--win-bg-layer)',
                   borderColor: 'var(--win-border-strong)',
                 }}
               >
-                <Music className="w-10 h-10 opacity-55 text-[#1db954]" />
+                <Music className="w-10 h-10 opacity-65" style={{ color: 'var(--win-accent)' }} />
                 <div className="space-y-1">
                   <h2 className="text-sm font-semibold" style={{ color: 'var(--win-text-primary)' }}>
                     {normalizedSearch
@@ -396,7 +402,7 @@ export function MusicModule() {
                     <div
                       className="px-3 py-1.5 rounded-lg font-mono text-[11px] border max-w-full break-all"
                       style={{
-                        backgroundColor: 'var(--win-bg-card)',
+                        backgroundColor: 'var(--win-bg-layer)',
                         borderColor: 'var(--win-border)',
                         color: 'var(--win-text-secondary)',
                       }}
@@ -407,8 +413,11 @@ export function MusicModule() {
                       <button
                         type="button"
                         onClick={() => void openMusicFolder()}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer"
-                        style={{ backgroundColor: '#1db954' }}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 theme-control text-xs font-semibold cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--win-accent)',
+                          color: 'var(--win-accent-contrast)',
+                        }}
                       >
                         <FolderOpen className="w-4 h-4" />
                         <span>Open music Folder</span>
@@ -416,7 +425,7 @@ export function MusicModule() {
                       <button
                         type="button"
                         onClick={() => void refreshLibrary(false)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border text-xs font-medium hover:bg-[var(--win-bg-hover)] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 theme-control border text-xs font-medium hover:bg-[var(--win-bg-hover)] cursor-pointer"
                         style={{
                           backgroundColor: 'var(--win-bg-card)',
                           borderColor: 'var(--win-border-strong)',
@@ -432,9 +441,8 @@ export function MusicModule() {
               </div>
             ) : (
               <div
-                className="rounded-2xl border overflow-hidden"
+                className="theme-card border overflow-hidden"
                 style={{
-                  backgroundColor: 'var(--win-bg-card)',
                   borderColor: 'var(--win-border)',
                 }}
               >
@@ -485,7 +493,7 @@ export function MusicModule() {
                         }}
                         className="group grid grid-cols-[44px_minmax(0,1fr)_140px_72px_72px_44px] items-center gap-2 px-4 py-2.5 transition-colors hover:bg-[var(--win-bg-hover)] cursor-pointer"
                         style={{
-                          backgroundColor: isCurrent ? 'rgba(29, 185, 84, 0.08)' : undefined,
+                          backgroundColor: isCurrent ? 'var(--win-accent-soft)' : undefined,
                           borderColor: 'var(--win-border)',
                         }}
                       >
@@ -493,15 +501,15 @@ export function MusicModule() {
                         <div className="flex items-center justify-center">
                           {isTrackPlaying ? (
                             <>
-                              <AudioLines className="w-4 h-4 text-[#1db954] group-hover:hidden" />
-                              <Pause className="w-4 h-4 text-[#1db954] hidden group-hover:block fill-current" />
+                              <AudioLines className="w-4 h-4 group-hover:hidden" style={{ color: 'var(--win-accent-text)' }} />
+                              <Pause className="w-4 h-4 hidden group-hover:block fill-current" style={{ color: 'var(--win-accent-text)' }} />
                             </>
                           ) : (
                             <>
                               <span
                                 className="text-xs tabular-nums group-hover:hidden"
                                 style={{
-                                  color: isCurrent ? '#1db954' : 'var(--win-text-tertiary)',
+                                  color: isCurrent ? 'var(--win-accent-text)' : 'var(--win-text-tertiary)',
                                   fontWeight: isCurrent ? 700 : 400,
                                 }}
                               >
@@ -509,7 +517,7 @@ export function MusicModule() {
                               </span>
                               <Play
                                 className="w-4 h-4 hidden group-hover:block fill-current"
-                                style={{ color: isCurrent ? '#1db954' : 'var(--win-text-primary)' }}
+                                style={{ color: isCurrent ? 'var(--win-accent-text)' : 'var(--win-text-primary)' }}
                               />
                             </>
                           )}
@@ -520,7 +528,7 @@ export function MusicModule() {
                           <div
                             className="text-[13.5px] font-medium truncate"
                             style={{
-                              color: isCurrent ? '#1db954' : 'var(--win-text-primary)',
+                              color: isCurrent ? 'var(--win-accent-text)' : 'var(--win-text-primary)',
                             }}
                           >
                             {track.title}
@@ -574,9 +582,9 @@ export function MusicModule() {
                             className={`p-1.5 rounded-md transition-opacity hover:bg-[var(--win-bg-hover)] cursor-pointer ${
                               liked ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                             }`}
-                            style={{ color: liked ? '#1db954' : 'var(--win-text-secondary)' }}
+                            style={{ color: liked ? 'var(--win-accent-text)' : 'var(--win-text-secondary)' }}
                           >
-                            <Heart className="w-4 h-4" fill={liked ? '#1db954' : 'none'} />
+                            <Heart className="w-4 h-4" fill={liked ? 'currentColor' : 'none'} />
                           </button>
                         </div>
                       </div>

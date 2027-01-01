@@ -14,8 +14,28 @@
   --win-text-secondary: #5c5c60;
   --win-text-tertiary: #7d7d82;
   --win-accent: #e95420;
+  --win-accent-text: #c74316;
+  --win-accent-contrast: #ffffff;
   --win-accent-hover: #c74316;
   --win-accent-soft: rgba(233, 84, 32, 0.11);
+  --win-accent-secondary: #77216f;
+  --win-accent-secondary-text: #77216f;
+  --win-accent-secondary-contrast: #ffffff;
+  --win-accent-secondary-soft: rgba(119, 33, 111, 0.11);
+  --win-hero-gradient: linear-gradient(135deg, #e95420 0%, #77216f 100%);
+  --win-hero-wash: linear-gradient(135deg, rgba(233, 84, 32, 0.14) 0%, rgba(119, 33, 111, 0.07) 60%, #ffffff 100%);
+  --win-canvas-bg-image: none;
+  --win-canvas-bg-size: auto;
+  --win-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --win-card-backdrop: none;
+  --win-radius-card: 14px;
+  --win-radius-control: 8px;
+  --win-font-family: "Ubuntu", "Cantarell", "Noto Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --music-accent: #1db954;
+  --music-accent-text: #15803d;
+  --music-accent-contrast: #ffffff;
+  --music-accent-soft: rgba(29, 185, 84, 0.13);
+  --music-gradient: linear-gradient(135deg, #1db954 0%, #14b8a6 100%);
 }
 
 .dark {
@@ -30,8 +50,16 @@
   --win-text-secondary: #b8b8be;
   --win-text-tertiary: #8c8c94;
   --win-accent: #f47442;
+  --win-accent-text: #ff9b70;
+  --win-accent-contrast: #111827;
   --win-accent-hover: #ff8b5c;
   --win-accent-soft: rgba(244, 116, 66, 0.16);
+  --win-accent-secondary: #c084fc;
+  --win-accent-secondary-text: #d8b4fe;
+  --win-accent-secondary-contrast: #111827;
+  --win-accent-secondary-soft: rgba(192, 132, 252, 0.18);
+  --win-hero-gradient: linear-gradient(135deg, #f47442 0%, #c084fc 100%);
+  --win-hero-wash: linear-gradient(135deg, rgba(244, 116, 66, 0.20) 0%, rgba(192, 132, 252, 0.12) 60%, #303030 100%);
 }
 
 html,
@@ -40,7 +68,7 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
-  font-family: "Ubuntu", "Cantarell", "Noto Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--win-font-family);
   background-color: var(--win-bg-canvas);
   color: var(--win-text-primary);
   -webkit-font-smoothing: antialiased;
@@ -48,6 +76,33 @@ body,
 
 .font-mono {
   font-family: "Ubuntu Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.theme-canvas {
+  background-color: var(--win-bg-canvas);
+  background-image: var(--win-canvas-bg-image);
+  background-size: var(--win-canvas-bg-size);
+  font-family: var(--win-font-family);
+  transition: background-color 180ms ease;
+}
+
+.theme-card {
+  background-color: var(--win-bg-card);
+  border-radius: var(--win-radius-card);
+  box-shadow: var(--win-card-shadow);
+  backdrop-filter: var(--win-card-backdrop);
+  -webkit-backdrop-filter: var(--win-card-backdrop);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, border-radius 160ms ease;
+}
+
+.theme-control {
+  border-radius: var(--win-radius-control);
+}
+
+.theme-sidebar {
+  background-color: var(--win-bg-layer);
+  font-family: var(--win-font-family);
+  transition: background-color 180ms ease;
 }
 
 .app-drag {

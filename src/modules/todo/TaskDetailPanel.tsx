@@ -102,9 +102,8 @@ export function TaskDetailPanel() {
   return (
     <aside
       aria-label="Plan details"
-      className="absolute right-0 inset-y-0 z-30 w-[316px] shrink-0 flex flex-col border-l overflow-hidden shadow-2xl xl:static xl:z-auto xl:shadow-none"
+      className="absolute right-0 inset-y-0 z-30 w-[316px] shrink-0 flex flex-col border-l overflow-hidden shadow-2xl xl:static xl:z-auto xl:shadow-none theme-sidebar"
       style={{
-        backgroundColor: 'var(--win-bg-layer)',
         borderColor: 'var(--win-border)',
       }}
     >
@@ -131,9 +130,8 @@ export function TaskDetailPanel() {
       <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
         {/* Title card */}
         <div
-          className="p-3 rounded-xl border space-y-3"
+          className="p-3 theme-card border space-y-3"
           style={{
-            backgroundColor: 'var(--win-bg-card)',
             borderColor: 'var(--win-border)',
           }}
         >
@@ -144,9 +142,9 @@ export function TaskDetailPanel() {
               aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
               className="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 cursor-pointer"
               style={{
-                borderColor: task.completed ? '#e95420' : 'var(--win-text-tertiary)',
-                backgroundColor: task.completed ? '#e95420' : 'transparent',
-                color: '#ffffff',
+                borderColor: task.completed ? 'var(--win-accent)' : 'var(--win-text-tertiary)',
+                backgroundColor: task.completed ? 'var(--win-accent)' : 'transparent',
+                color: 'var(--win-accent-contrast)',
               }}
             >
               {task.completed && <Check className="w-3 h-3 stroke-[3]" />}
@@ -202,9 +200,9 @@ export function TaskDetailPanel() {
                   aria-label={`Toggle step "${step.title}"`}
                   className="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 cursor-pointer"
                   style={{
-                    borderColor: step.completed ? '#e95420' : 'var(--win-text-tertiary)',
-                    backgroundColor: step.completed ? '#e95420' : 'transparent',
-                    color: '#ffffff',
+                    borderColor: step.completed ? 'var(--win-accent)' : 'var(--win-text-tertiary)',
+                    backgroundColor: step.completed ? 'var(--win-accent)' : 'transparent',
+                    color: 'var(--win-accent-contrast)',
                   }}
                 >
                   {step.completed && <Check className="w-2.5 h-2.5 stroke-[3]" />}

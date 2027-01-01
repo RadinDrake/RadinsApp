@@ -1,14 +1,27 @@
-import { Download, FolderOpen, HardDrive, Monitor, Moon, Sun, Upload, X } from 'lucide-react';
+import {
+  Download,
+  FolderOpen,
+  HardDrive,
+  Monitor,
+  Moon,
+  Palette,
+  Sun,
+  Upload,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
+import { APP_MODULES } from '../modules/registry';
 import { useAppStore } from '../store/useAppStore';
 import type { ThemePreference } from '../types/app';
 import type { SortOption } from '../types/todo';
+import { getEffectiveModuleStyle } from '../utils/themeEngine';
 
 export function SettingsModal() {
   const {
     data,
     isSettingsOpen,
     setSettingsOpen,
+    setCustomizeOpen,
     storageInfo,
     updateSettings,
     replaceAllData,
@@ -139,7 +152,7 @@ export function SettingsModal() {
                     style={{
                       backgroundColor: active ? 'var(--win-accent-soft)' : 'var(--win-bg-card)',
                       borderColor: active ? 'var(--win-accent)' : 'var(--win-border-strong)',
-                      color: active ? 'var(--win-accent)' : 'var(--win-text-primary)',
+                      color: active ? 'var(--win-accent-text)' : 'var(--win-text-primary)',
                     }}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -147,6 +160,61 @@ export function SettingsModal() {
                   </button>
                 );
               })}
+            </div>
+
+            {/* Per-Feature Customization launcher */}
+            <div
+              className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-lg border"
+              style={{
+                backgroundColor: 'var(--win-bg-card)',
+                borderColor: 'var(--win-border)',
+              }}
+            >
+              <div className="min-w-0">
+                <div className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--win-text-primary)' }}>
+                  <Palette className="w-3.5 h-3.5" style={{ color: 'var(--win-accent-text)' }} />
+                  <span>Per-Feature Themes &amp; Colors</span>
+                </div>
+                <div className="text-[11px] mt-0.5" style={{ color: 'var(--win-text-secondary)' }}>
+                  Give Plans, Habits, Focus, Diary, and Music their own colors, backgrounds, cards, and fonts.
+                </div>
+                <div className="flex items-center gap-1.5 mt-2">
+                  {APP_MODULES.map((mod) => {
+                    const eff = getEffectiveModuleStyle(data.customization, mod.id);
+                    return (
+                      <span
+                        key={mod.id}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border"
+                        style={{
+                          borderColor: 'var(--win-border)',
+                          color: 'var(--win-text-secondary)',
+                        }}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{ backgroundColor: eff.config.accentColor }}
+                        />
+                        <span>{mod.shortName}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  setCustomizeOpen(true);
+                }}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--win-accent)',
+                  color: 'var(--win-accent-contrast)',
+                }}
+              >
+                <Palette className="w-3.5 h-3.5" />
+                <span>Customize</span>
+              </button>
             </div>
           </section>
 
@@ -207,7 +275,8 @@ export function SettingsModal() {
                 type="checkbox"
                 checked={data.settings.deadlineNotifications}
                 onChange={(e) => updateSettings({ deadlineNotifications: e.target.checked })}
-                className="w-4 h-4 accent-[#e95420]"
+                className="w-4 h-4"
+                style={{ accentColor: 'var(--win-accent)' }}
               />
             </label>
           </section>
@@ -226,7 +295,7 @@ export function SettingsModal() {
               }}
             >
               <div className="flex items-start gap-2.5">
-                <HardDrive className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--win-accent)' }} />
+                <HardDrive className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--win-accent-text)' }} />
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-medium" style={{ color: 'var(--win-text-primary)' }}>
                     Automatic local save is active
@@ -284,7 +353,7 @@ export function SettingsModal() {
               </div>
 
               {backupMessage && (
-                <p className="text-[11px]" style={{ color: 'var(--win-accent)' }}>
+                <p className="text-[11px]" style={{ color: 'var(--win-accent-text)' }}>
                   {backupMessage}
                 </p>
               )}

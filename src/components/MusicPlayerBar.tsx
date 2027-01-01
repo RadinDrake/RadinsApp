@@ -68,10 +68,8 @@ export function MusicPlayerBar() {
           <div
             className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
             style={{
-              background: currentTrack
-                ? 'linear-gradient(135deg, #1db954 0%, #15803d 100%)'
-                : 'var(--win-bg-subtle)',
-              color: currentTrack ? '#ffffff' : 'var(--win-text-tertiary)',
+              background: currentTrack ? 'var(--music-gradient)' : 'var(--win-bg-subtle)',
+              color: currentTrack ? 'var(--music-accent-contrast)' : 'var(--win-text-tertiary)',
             }}
           >
             <Disc3 className={`w-5 h-5 ${isPlaying ? 'animate-spin' : ''}`} style={{ animationDuration: '6s' }} />
@@ -104,14 +102,14 @@ export function MusicPlayerBar() {
             aria-label={isLiked ? 'Remove from Liked Songs' : 'Add to Liked Songs'}
             title={isLiked ? 'Liked' : 'Like song'}
             className="p-1.5 rounded-md hover:bg-[var(--win-bg-hover)] cursor-pointer shrink-0"
-            style={{ color: isLiked ? '#1db954' : 'var(--win-text-tertiary)' }}
+            style={{ color: isLiked ? 'var(--music-accent-text)' : 'var(--win-text-tertiary)' }}
           >
-            <Heart className="w-4 h-4" fill={isLiked ? '#1db954' : 'none'} />
+            <Heart className="w-4 h-4" fill={isLiked ? 'currentColor' : 'none'} />
           </button>
         )}
       </div>
 
-      {/* Center: Spotify-style playback controls + seek bar */}
+      {/* Center: Playback controls + seek bar */}
       <div className="flex-1 max-w-[540px] flex flex-col items-center gap-1.5 min-w-0">
         <div className="flex items-center gap-3">
           <button
@@ -121,11 +119,14 @@ export function MusicPlayerBar() {
             aria-pressed={shuffle}
             title={shuffle ? 'Shuffle: On' : 'Shuffle: Off'}
             className="relative p-1.5 rounded-full transition-colors hover:bg-[var(--win-bg-hover)] cursor-pointer"
-            style={{ color: shuffle ? '#1db954' : 'var(--win-text-secondary)' }}
+            style={{ color: shuffle ? 'var(--music-accent-text)' : 'var(--win-text-secondary)' }}
           >
             <Shuffle className="w-4 h-4" />
             {shuffle && (
-              <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1db954]" />
+              <span
+                className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full"
+                style={{ backgroundColor: 'var(--music-accent)' }}
+              />
             )}
           </button>
 
@@ -147,10 +148,10 @@ export function MusicPlayerBar() {
             disabled={!hasTracks}
             aria-label={isPlaying ? 'Pause music' : 'Play music'}
             title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
-            className="w-9 h-9 rounded-full flex items-center justify-center transition-transform active:scale-95 disabled:opacity-40 cursor-pointer shadow-sm"
+            className="w-9 h-9 rounded-full flex items-center justify-center transition-transform active:scale-95 disabled:opacity-55 cursor-pointer shadow-sm"
             style={{
-              backgroundColor: '#1db954',
-              color: '#ffffff',
+              backgroundColor: 'var(--music-accent)',
+              color: 'var(--music-accent-contrast)',
             }}
           >
             {isPlaying ? (
@@ -184,11 +185,14 @@ export function MusicPlayerBar() {
                   : 'Repeat: One'
             }
             className="relative p-1.5 rounded-full transition-colors hover:bg-[var(--win-bg-hover)] cursor-pointer"
-            style={{ color: repeat !== 'off' ? '#1db954' : 'var(--win-text-secondary)' }}
+            style={{ color: repeat !== 'off' ? 'var(--music-accent-text)' : 'var(--win-text-secondary)' }}
           >
             {repeat === 'one' ? <Repeat1 className="w-4 h-4" /> : <Repeat className="w-4 h-4" />}
             {repeat !== 'off' && (
-              <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1db954]" />
+              <span
+                className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full"
+                style={{ backgroundColor: 'var(--music-accent)' }}
+              />
             )}
           </button>
         </div>
@@ -211,7 +215,7 @@ export function MusicPlayerBar() {
                 className="h-full rounded-full transition-[width] duration-100"
                 style={{
                   width: `${progressPercent}%`,
-                  backgroundColor: '#1db954',
+                  backgroundColor: 'var(--music-accent)',
                 }}
               />
             </div>
@@ -272,7 +276,7 @@ export function MusicPlayerBar() {
               className="h-full rounded-full"
               style={{
                 width: `${effectiveVolume * 100}%`,
-                backgroundColor: '#1db954',
+                backgroundColor: 'var(--music-accent)',
               }}
             />
           </div>

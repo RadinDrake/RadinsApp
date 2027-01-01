@@ -33,7 +33,7 @@ export function TaskItem({ task, list, showListBadge = true }: TaskItemProps) {
           setSelectedTaskId(isSelected ? null : task.id);
         }
       }}
-      className="group flex items-start gap-3 px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer"
+      className="group flex items-start gap-3 px-3.5 py-2.5 theme-card border transition-all cursor-pointer"
       style={{
         backgroundColor: isSelected ? 'var(--win-accent-soft)' : 'var(--win-bg-card)',
         borderColor: isSelected ? 'var(--win-accent)' : 'var(--win-border)',
@@ -49,9 +49,9 @@ export function TaskItem({ task, list, showListBadge = true }: TaskItemProps) {
         aria-label={task.completed ? `Mark "${task.title}" incomplete` : `Complete "${task.title}"`}
         className="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
         style={{
-          borderColor: task.completed ? '#e95420' : 'var(--win-text-tertiary)',
-          backgroundColor: task.completed ? '#e95420' : 'transparent',
-          color: '#ffffff',
+          borderColor: task.completed ? 'var(--win-accent)' : 'var(--win-text-tertiary)',
+          backgroundColor: task.completed ? 'var(--win-accent)' : 'transparent',
+          color: 'var(--win-accent-contrast)',
         }}
       >
         {task.completed ? (

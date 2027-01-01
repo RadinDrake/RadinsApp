@@ -1,5 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppData, AppSettings, ModuleId, StorageInfo } from '../types/app';
+import type {
+  ModuleCustomization,
+  ThemePresetId,
+  ThemeStyleConfig,
+} from '../types/customization';
 import type { DiaryEntry } from '../types/diary';
 import type { FocusData, FocusSession } from '../types/focus';
 import type { Habit, HabitColor, HabitSchedule } from '../types/habits';
@@ -15,6 +20,15 @@ import {
 import { parseDeadline } from '../utils/deadlines';
 import { appendDiaryText } from '../utils/diary';
 import { playStepCompleteSound, playTaskCompleteSound } from '../utils/sounds';
+import {
+  ALL_MODULE_IDS,
+  createDefaultCustomizationData,
+  createDefaultModuleCustomization,
+  getEffectiveModuleStyle,
+  PRESET_MAP,
+  resolveModuleTheme,
+  type ResolvedModuleTheme,
+} from '../utils/themeEngine';
 
 export type SaveStatus = 'loading' | 'saving' | 'saved' | 'error';
 
@@ -53,7 +67,11 @@ interface AppStoreValue {
   setSortBy: (sort: SortOption) => void;
   isSettingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
+  isCustomizeOpen: boolean;
+  setCustomizeOpen: (open: boolean) => void;
+  globalResolvedTheme: 'light' | 'dark';
   resolvedTheme: 'light' | 'dark';
+  activeModuleTheme: ResolvedModuleTheme;
   toast: ToastItem | null;
   dismissToast: () => void;
   showToast: (message: string, action?: { label: string; onAction: () => void }) => void;
@@ -110,6 +128,18 @@ interface AppStoreValue {
   // Settings & backup
   updateSettings: (patch: Partial<AppSettings>) => void;
   replaceAllData: (nextData: AppData) => void;
+
+  // Global & per-module customization
+  updateGlobalCustomization: (patch: Partial<ThemeStyleConfig>) => void;
+  applyGlobalPreset: (presetId: Exclude<ThemePresetId, 'custom'>) => void;
+  updateModuleCustomization: (moduleId: ModuleId, patch: Partial<ModuleCustomization>) => void;
+  applyModulePreset: (moduleId: ModuleId, presetId: Exclude<ThemePresetId, 'custom'>) => void;
+  setModuleFollowGlobal: (moduleId: ModuleId, followGlobal: boolean) => void;
+  resetModuleCustomization: (moduleId: ModuleId) => void;
+  copyModuleCustomizationToAll: (sourceModuleId: ModuleId) => void;
+  applyGlobalToAllModules: () => void;
+  resetAllCustomization: () => void;
+  toggleActiveThemeMode: () => void;
 }
 
 const AppStoreContext = createContext<AppStoreValue | null>(null);
@@ -144,12 +174,14 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const [sortBy, setSortBy] = useState<SortOption>('deadline');
   const [isSettingsOpen, setSettingsOpen] = useState(false);
+  const [isCustomizeOpen, setCustomizeOpen] = useState(false);
   const [systemDark, setSystemDark] = useState<boolean>(getSystemIsDark);
   const [toast, setToast] = useState<ToastItem | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
   const notifiedTasksRef = useRef<Set<string>>(new Set());
   const saveChainRef = useRef<Promise<void>>(Promise.resolve());
+  const lastSentElectronDarkRef = useRef<boolean | null>(null);
 
   const showToast = useCallback(
     (message: string, action?: { label: string; onAction: () => void }) => {
@@ -200,27 +232,48 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // System theme watcher
+  // System theme watcher (ignores synthetic prefers-color-scheme echoes caused by Electron's nativeTheme.themeSource)
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    const onChange = (e: MediaQueryListEvent) => {
+      if (
+        window.radinApi &&
+        lastSentElectronDarkRef.current !== null &&
+        e.matches === lastSentElectronDarkRef.current
+      ) {
+        return;
+      }
+      setSystemDark(e.matches);
+    };
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const resolvedTheme: 'light' | 'dark' =
+  const globalResolvedTheme: 'light' | 'dark' =
     data.settings.theme === 'system' ? (systemDark ? 'dark' : 'light') : data.settings.theme;
 
-  // Apply dark class to root & sync Electron GTK native theme
+  const activeModuleTheme = useMemo(
+    () => resolveModuleTheme(data.customization, activeModule, globalResolvedTheme),
+    [data.customization, activeModule, globalResolvedTheme],
+  );
+
+  const resolvedTheme: 'light' | 'dark' = activeModuleTheme.resolvedColorMode;
+
+  // Apply active module's dark class, CSS theme variables, and Electron GTK native theme
   useEffect(() => {
     const isDark = resolvedTheme === 'dark';
-    document.documentElement.classList.toggle('dark', isDark);
-    document.documentElement.style.colorScheme = resolvedTheme;
+    const root = document.documentElement;
+    root.classList.toggle('dark', isDark);
+    root.style.colorScheme = resolvedTheme;
+    for (const [key, val] of Object.entries(activeModuleTheme.cssVars)) {
+      root.style.setProperty(key, val);
+    }
     if (window.radinApi) {
+      lastSentElectronDarkRef.current = isDark;
       void window.radinApi.setTitleBarTheme(isDark);
     }
-  }, [resolvedTheme]);
+  }, [resolvedTheme, activeModuleTheme]);
 
   // Serialize writes in order so rapid edits never overwrite newer data with older snapshots
   const persistNext = useCallback((updater: (prev: AppData) => AppData) => {
@@ -946,6 +999,219 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [persistNext, showToast],
   );
 
+  const updateGlobalCustomization = useCallback(
+    (patch: Partial<ThemeStyleConfig>) => {
+      persistNext((prev) => ({
+        ...prev,
+        customization: {
+          ...prev.customization,
+          global: {
+            ...prev.customization.global,
+            ...patch,
+            presetId: patch.presetId ?? 'custom',
+          },
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const applyGlobalPreset = useCallback(
+    (presetId: Exclude<ThemePresetId, 'custom'>) => {
+      const preset = PRESET_MAP[presetId];
+      if (!preset) return;
+      persistNext((prev) => ({
+        ...prev,
+        customization: {
+          ...prev.customization,
+          global: { ...preset.config },
+        },
+      }));
+    },
+    [persistNext],
+  );
+
+  const updateModuleCustomization = useCallback(
+    (moduleId: ModuleId, patch: Partial<ModuleCustomization>) => {
+      persistNext((prev) => {
+        const current = prev.customization.modules[moduleId];
+        const isStylePatch =
+          patch.accentColor !== undefined ||
+          patch.secondaryColor !== undefined ||
+          patch.backgroundStyle !== undefined ||
+          patch.customBgTint !== undefined ||
+          patch.cardStyle !== undefined ||
+          patch.cornerStyle !== undefined ||
+          patch.fontStyle !== undefined;
+
+        // If module was following global and the user edits a style property, fork from global cleanly
+        const base =
+          current.followGlobal && isStylePatch
+            ? { ...current, ...prev.customization.global }
+            : current;
+
+        const nextMod: ModuleCustomization = {
+          ...base,
+          ...patch,
+          followGlobal:
+            patch.followGlobal !== undefined
+              ? patch.followGlobal
+              : isStylePatch
+                ? false
+                : current.followGlobal,
+          presetId:
+            patch.presetId !== undefined
+              ? patch.presetId
+              : isStylePatch
+                ? 'custom'
+                : base.presetId,
+        };
+
+        return {
+          ...prev,
+          customization: {
+            ...prev.customization,
+            modules: {
+              ...prev.customization.modules,
+              [moduleId]: nextMod,
+            },
+          },
+        };
+      });
+    },
+    [persistNext],
+  );
+
+  const applyModulePreset = useCallback(
+    (moduleId: ModuleId, presetId: Exclude<ThemePresetId, 'custom'>) => {
+      const preset = PRESET_MAP[presetId];
+      if (!preset) return;
+      persistNext((prev) => {
+        const current = prev.customization.modules[moduleId];
+        return {
+          ...prev,
+          customization: {
+            ...prev.customization,
+            modules: {
+              ...prev.customization.modules,
+              [moduleId]: {
+                ...current,
+                ...preset.config,
+                followGlobal: false,
+                colorMode: preset.preferredColorMode ?? current.colorMode,
+              },
+            },
+          },
+        };
+      });
+    },
+    [persistNext],
+  );
+
+  const setModuleFollowGlobal = useCallback(
+    (moduleId: ModuleId, followGlobal: boolean) => {
+      persistNext((prev) => {
+        const current = prev.customization.modules[moduleId];
+        return {
+          ...prev,
+          customization: {
+            ...prev.customization,
+            modules: {
+              ...prev.customization.modules,
+              [moduleId]: {
+                ...current,
+                followGlobal,
+                ...(followGlobal ? { colorMode: 'global' as const } : {}),
+              },
+            },
+          },
+        };
+      });
+    },
+    [persistNext],
+  );
+
+  const resetModuleCustomization = useCallback(
+    (moduleId: ModuleId) => {
+      persistNext((prev) => ({
+        ...prev,
+        customization: {
+          ...prev.customization,
+          modules: {
+            ...prev.customization.modules,
+            [moduleId]: createDefaultModuleCustomization(moduleId),
+          },
+        },
+      }));
+      showToast('Feature theme reset to default');
+    },
+    [persistNext, showToast],
+  );
+
+  const copyModuleCustomizationToAll = useCallback(
+    (sourceModuleId: ModuleId) => {
+      persistNext((prev) => {
+        const { config, colorMode } = getEffectiveModuleStyle(prev.customization, sourceModuleId);
+        const nextModules = { ...prev.customization.modules };
+        for (const modId of ALL_MODULE_IDS) {
+          nextModules[modId] = {
+            ...config,
+            followGlobal: false,
+            colorMode,
+          };
+        }
+        return {
+          ...prev,
+          customization: {
+            ...prev.customization,
+            modules: nextModules,
+          },
+        };
+      });
+      showToast('Copied style to all features');
+    },
+    [persistNext, showToast],
+  );
+
+  const applyGlobalToAllModules = useCallback(() => {
+    persistNext((prev) => {
+      const nextModules = { ...prev.customization.modules };
+      for (const modId of ALL_MODULE_IDS) {
+        nextModules[modId] = {
+          ...prev.customization.global,
+          followGlobal: true,
+          colorMode: 'global',
+        };
+      }
+      return {
+        ...prev,
+        customization: {
+          ...prev.customization,
+          modules: nextModules,
+        },
+      };
+    });
+    showToast('All features now follow the Global theme');
+  }, [persistNext, showToast]);
+
+  const resetAllCustomization = useCallback(() => {
+    persistNext((prev) => ({
+      ...prev,
+      customization: createDefaultCustomizationData(),
+    }));
+    showToast('Restored default global and per-feature themes');
+  }, [persistNext, showToast]);
+
+  const toggleActiveThemeMode = useCallback(() => {
+    const mod = data.customization.modules[activeModule];
+    const nextMode: 'light' | 'dark' = resolvedTheme === 'dark' ? 'light' : 'dark';
+    if (mod && mod.colorMode !== 'global') {
+      updateModuleCustomization(activeModule, { colorMode: nextMode });
+    } else {
+      updateSettings({ theme: nextMode });
+    }
+  }, [activeModule, data.customization.modules, resolvedTheme, updateModuleCustomization, updateSettings]);
+
   const value = useMemo<AppStoreValue>(
     () => ({
       data,
@@ -965,7 +1231,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       setSortBy,
       isSettingsOpen,
       setSettingsOpen,
+      isCustomizeOpen,
+      setCustomizeOpen,
+      globalResolvedTheme,
       resolvedTheme,
+      activeModuleTheme,
       toast,
       dismissToast,
       showToast,
@@ -998,6 +1268,16 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       deleteHabit,
       updateSettings,
       replaceAllData,
+      updateGlobalCustomization,
+      applyGlobalPreset,
+      updateModuleCustomization,
+      applyModulePreset,
+      setModuleFollowGlobal,
+      resetModuleCustomization,
+      copyModuleCustomizationToAll,
+      applyGlobalToAllModules,
+      resetAllCustomization,
+      toggleActiveThemeMode,
     }),
     [
       data,
@@ -1012,7 +1292,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       searchQuery,
       sortBy,
       isSettingsOpen,
+      isCustomizeOpen,
+      globalResolvedTheme,
       resolvedTheme,
+      activeModuleTheme,
       toast,
       dismissToast,
       showToast,
@@ -1045,6 +1328,16 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       deleteHabit,
       updateSettings,
       replaceAllData,
+      updateGlobalCustomization,
+      applyGlobalPreset,
+      updateModuleCustomization,
+      applyModulePreset,
+      setModuleFollowGlobal,
+      resetModuleCustomization,
+      copyModuleCustomizationToAll,
+      applyGlobalToAllModules,
+      resetAllCustomization,
+      toggleActiveThemeMode,
     ],
   );
 

@@ -145,18 +145,20 @@ export function TodoModule() {
           activeTasks.length + completedTasks.length === 1 ? '' : 's'
         }`,
         icon: Inbox,
-        accent: '#e95420',
+        accent: 'var(--win-accent)',
+        accentSoft: 'var(--win-accent-soft)',
       };
     }
 
     if (activeNav.kind === 'list') {
       const list = listMap.get(activeNav.listId);
-      const color = list ? LIST_COLORS[list.color]?.dot ?? '#e95420' : '#e95420';
+      const color = list ? LIST_COLORS[list.color]?.dot ?? 'var(--win-accent)' : 'var(--win-accent)';
       return {
         title: list?.name ?? 'List',
         subtitle: `${activeTasks.length} active plan${activeTasks.length === 1 ? '' : 's'}`,
         icon: Inbox,
         accent: color,
+        accentSoft: list ? `${LIST_COLORS[list.color]?.dot}18` : 'var(--win-accent-soft)',
       };
     }
 
@@ -166,7 +168,8 @@ export function TodoModule() {
           title: 'Deadlines & Plans',
           subtitle: 'Every saved plan with a deadline, grouped by urgency',
           icon: CalendarClock,
-          accent: '#e95420',
+          accent: 'var(--win-accent)',
+          accentSoft: 'var(--win-accent-soft)',
         };
       case 'my-day':
         return {
@@ -174,13 +177,15 @@ export function TodoModule() {
           subtitle: todayFormatted,
           icon: Sun,
           accent: '#d97706',
+          accentSoft: 'rgba(217, 119, 6, 0.14)',
         };
       case 'important':
         return {
           title: 'Important',
           subtitle: 'High-priority plans starred for focus',
           icon: Star,
-          accent: '#e11d48',
+          accent: 'var(--win-accent-secondary)',
+          accentSoft: 'var(--win-accent-secondary-soft)',
         };
       case 'completed':
         return {
@@ -188,6 +193,7 @@ export function TodoModule() {
           subtitle: 'Finished plans saved in your history',
           icon: CheckCircle2,
           accent: '#64748b',
+          accentSoft: 'rgba(100, 116, 139, 0.14)',
         };
       case 'all':
       default:
@@ -195,7 +201,8 @@ export function TodoModule() {
           title: 'All Plans',
           subtitle: 'Every plan across all your lists',
           icon: Inbox,
-          accent: '#059669',
+          accent: 'var(--win-accent)',
+          accentSoft: 'var(--win-accent-soft)',
         };
     }
   }, [activeNav, listMap, normalizedSearch, searchQuery, activeTasks.length, completedTasks.length]);
@@ -209,19 +216,16 @@ export function TodoModule() {
       <ListSidebar />
 
       {/* Main planner workspace */}
-      <main
-        className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden"
-        style={{ backgroundColor: 'var(--win-bg-canvas)' }}
-      >
+      <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden theme-canvas">
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-5">
           <div className="max-w-4xl mx-auto space-y-5">
             {/* Header row */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  className="w-10 h-10 theme-control flex items-center justify-center shrink-0 shadow-xs"
                   style={{
-                    backgroundColor: `${headerInfo.accent}18`,
+                    backgroundColor: headerInfo.accentSoft,
                     color: headerInfo.accent,
                   }}
                 >
@@ -297,19 +301,18 @@ export function TodoModule() {
                   {
                     label: 'Upcoming',
                     value: deadlineStats.upcoming,
-                    accent: '#e95420',
+                    accent: 'var(--win-accent-text)',
                   },
                   {
                     label: 'Completed',
                     value: deadlineStats.completed,
-                    accent: '#059669',
+                    accent: 'var(--win-accent-secondary-text)',
                   },
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="min-w-0 px-3.5 py-2.5 rounded-xl border"
+                    className="min-w-0 px-3.5 py-2.5 theme-card border"
                     style={{
-                      backgroundColor: 'var(--win-bg-card)',
                       borderColor: 'var(--win-border)',
                     }}
                   >
@@ -335,9 +338,8 @@ export function TodoModule() {
               <div className="space-y-4">
                 {activeTasks.length === 0 ? (
                   <div
-                    className="flex flex-col items-center justify-center text-center py-14 px-6 rounded-xl border border-dashed"
+                    className="flex flex-col items-center justify-center text-center py-14 px-6 theme-card border border-dashed"
                     style={{
-                      backgroundColor: 'var(--win-bg-layer)',
                       borderColor: 'var(--win-border-strong)',
                     }}
                   >
@@ -457,9 +459,8 @@ export function TodoModule() {
 
             {isCompletedView && completedTasks.length === 0 && (
               <div
-                className="flex flex-col items-center justify-center text-center py-14 px-6 rounded-xl border border-dashed"
+                className="flex flex-col items-center justify-center text-center py-14 px-6 theme-card border border-dashed"
                 style={{
-                  backgroundColor: 'var(--win-bg-layer)',
                   borderColor: 'var(--win-border-strong)',
                 }}
               >

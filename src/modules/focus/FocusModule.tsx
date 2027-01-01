@@ -70,25 +70,25 @@ export function FocusModule() {
       : 0;
   const strokeDashoffset = circumference * (1 - progressRatio);
 
-  const ringAccent = phase === 'focus' ? '#e95420' : '#10b981';
+  const ringAccent = phase === 'focus' ? 'var(--win-accent)' : 'var(--win-accent-secondary)';
+  const ringText = phase === 'focus' ? 'var(--win-accent-text)' : 'var(--win-accent-secondary-text)';
+  const ringContrast =
+    phase === 'focus' ? 'var(--win-accent-contrast)' : 'var(--win-accent-secondary-contrast)';
 
   return (
     <div className="flex-1 flex min-w-0 min-h-0 overflow-hidden">
       {/* Main Deep-Work Stage */}
-      <main
-        className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden"
-        style={{ backgroundColor: 'var(--win-bg-canvas)' }}
-      >
+      <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden theme-canvas">
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-4">
           <div className="max-w-2xl mx-auto space-y-3.5">
             {/* Header + Preset Selector */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  className="w-10 h-10 theme-control flex items-center justify-center shrink-0 shadow-xs"
                   style={{
-                    backgroundColor: 'var(--win-accent-soft)',
-                    color: 'var(--win-accent)',
+                    background: 'var(--win-hero-gradient)',
+                    color: 'var(--win-accent-contrast)',
                   }}
                 >
                   <Target className="w-5 h-5" />
@@ -108,7 +108,7 @@ export function FocusModule() {
 
               {/* Pomodoro Preset Pills */}
               <div
-                className="inline-flex items-center gap-1 p-1 rounded-xl border"
+                className="inline-flex items-center gap-1 p-1 theme-control border"
                 style={{
                   backgroundColor: 'var(--win-bg-layer)',
                   borderColor: 'var(--win-border)',
@@ -121,10 +121,10 @@ export function FocusModule() {
                       key={p.id}
                       type="button"
                       onClick={() => setPreset(p.id)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                      className="px-3 py-1.5 theme-control text-xs font-semibold transition-colors cursor-pointer"
                       style={{
-                        backgroundColor: active ? '#e95420' : 'transparent',
-                        color: active ? '#ffffff' : 'var(--win-text-secondary)',
+                        backgroundColor: active ? 'var(--win-accent)' : 'transparent',
+                        color: active ? 'var(--win-accent-contrast)' : 'var(--win-text-secondary)',
                       }}
                     >
                       {p.label}
@@ -137,9 +137,8 @@ export function FocusModule() {
             {/* Custom Duration Controls when Custom preset is selected */}
             {preset === 'custom' && (
               <div
-                className="flex flex-wrap items-center gap-4 px-3.5 py-2 rounded-xl border"
+                className="flex flex-wrap items-center gap-4 px-3.5 py-2 theme-card border"
                 style={{
-                  backgroundColor: 'var(--win-bg-card)',
                   borderColor: 'var(--win-border-strong)',
                 }}
               >
@@ -188,9 +187,8 @@ export function FocusModule() {
             {/* Current Task Selector Card */}
             <section
               aria-label="Current focus task"
-              className="p-3.5 rounded-2xl border space-y-2"
+              className="p-3.5 theme-card border space-y-2"
               style={{
-                backgroundColor: 'var(--win-bg-card)',
                 borderColor: selectedTask ? 'var(--win-accent)' : 'var(--win-border-strong)',
               }}
             >
@@ -248,9 +246,8 @@ export function FocusModule() {
             {/* Central Circular Pomodoro Timer Card */}
             <section
               aria-label="Pomodoro timer"
-              className="rounded-2xl border px-5 py-4 flex flex-col items-center space-y-3.5 shadow-xs"
+              className="theme-card border px-5 py-4 flex flex-col items-center space-y-3.5"
               style={{
-                backgroundColor: 'var(--win-bg-card)',
                 borderColor: 'var(--win-border-strong)',
               }}
             >
@@ -267,8 +264,11 @@ export function FocusModule() {
                   onClick={() => switchPhase('focus')}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer"
                   style={{
-                    backgroundColor: phase === 'focus' ? '#e95420' : 'transparent',
-                    color: phase === 'focus' ? '#ffffff' : 'var(--win-text-secondary)',
+                    backgroundColor: phase === 'focus' ? 'var(--win-accent)' : 'transparent',
+                    color:
+                      phase === 'focus'
+                        ? 'var(--win-accent-contrast)'
+                        : 'var(--win-text-secondary)',
                   }}
                 >
                   <Flame className="w-3.5 h-3.5" />
@@ -280,8 +280,12 @@ export function FocusModule() {
                   onClick={() => switchPhase('break')}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer"
                   style={{
-                    backgroundColor: phase === 'break' ? '#10b981' : 'transparent',
-                    color: phase === 'break' ? '#ffffff' : 'var(--win-text-secondary)',
+                    backgroundColor:
+                      phase === 'break' ? 'var(--win-accent-secondary)' : 'transparent',
+                    color:
+                      phase === 'break'
+                        ? 'var(--win-accent-secondary-contrast)'
+                        : 'var(--win-text-secondary)',
                   }}
                 >
                   <Coffee className="w-3.5 h-3.5" />
@@ -317,7 +321,7 @@ export function FocusModule() {
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
                   <span
                     className="text-[11px] font-bold uppercase tracking-widest"
-                    style={{ color: ringAccent }}
+                    style={{ color: ringText }}
                   >
                     {phase === 'focus' ? 'Focus' : 'Break'}
                   </span>
@@ -342,8 +346,8 @@ export function FocusModule() {
                 <button
                   type="button"
                   onClick={toggleTimer}
-                  className="inline-flex items-center gap-2 px-6 py-2 rounded-full text-sm font-semibold text-white shadow-sm transition-transform active:scale-95 cursor-pointer"
-                  style={{ backgroundColor: ringAccent }}
+                  className="inline-flex items-center gap-2 px-6 py-2 rounded-full text-sm font-semibold shadow-sm transition-transform active:scale-95 cursor-pointer"
+                  style={{ backgroundColor: ringAccent, color: ringContrast }}
                 >
                   {isRunning ? (
                     <>
@@ -362,11 +366,11 @@ export function FocusModule() {
                   <button
                     type="button"
                     onClick={finishEarly}
-                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full border text-sm font-semibold transition-colors hover:bg-emerald-500/15 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full border text-sm font-semibold transition-colors hover:bg-[var(--win-bg-hover)] cursor-pointer"
                     style={{
-                      borderColor: '#10b981',
-                      color: '#10b981',
-                      backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                      borderColor: 'var(--win-accent-secondary)',
+                      color: 'var(--win-accent-secondary-text)',
+                      backgroundColor: 'var(--win-accent-secondary-soft)',
                     }}
                   >
                     <CheckCircle2 className="w-4 h-4" />
@@ -398,9 +402,8 @@ export function FocusModule() {
       {/* Right Sidebar: Study / Work Time Stats & Recorded Sessions */}
       <aside
         aria-label="Focus stats and history"
-        className="w-[300px] shrink-0 flex flex-col border-l overflow-hidden"
+        className="w-[300px] shrink-0 flex flex-col border-l overflow-hidden theme-sidebar"
         style={{
-          backgroundColor: 'var(--win-bg-layer)',
           borderColor: 'var(--win-border)',
         }}
       >
@@ -415,9 +418,8 @@ export function FocusModule() {
 
           <div className="grid grid-cols-2 gap-2">
             <div
-              className="p-3 rounded-xl border"
+              className="p-3 theme-card border"
               style={{
-                backgroundColor: 'var(--win-bg-card)',
                 borderColor: 'var(--win-border)',
               }}
             >
@@ -426,16 +428,15 @@ export function FocusModule() {
               </div>
               <div
                 className="text-lg font-bold tabular-nums mt-0.5"
-                style={{ color: 'var(--win-accent)' }}
+                style={{ color: 'var(--win-accent-text)' }}
               >
                 {formatFocusDuration(stats.todaySeconds)}
               </div>
             </div>
 
             <div
-              className="p-3 rounded-xl border"
+              className="p-3 theme-card border"
               style={{
-                backgroundColor: 'var(--win-bg-card)',
                 borderColor: 'var(--win-border)',
               }}
             >
@@ -452,9 +453,8 @@ export function FocusModule() {
           </div>
 
           <div
-            className="flex items-center justify-between px-3 py-2 rounded-lg border text-xs"
+            className="flex items-center justify-between px-3 py-2 theme-card border text-xs"
             style={{
-              backgroundColor: 'var(--win-bg-card)',
               borderColor: 'var(--win-border)',
               color: 'var(--win-text-secondary)',
             }}
@@ -494,9 +494,8 @@ export function FocusModule() {
             visibleSessions.map((session) => (
               <div
                 key={session.id}
-                className="group p-3 rounded-xl border space-y-1.5"
+                className="group p-3 theme-card border space-y-1.5"
                 style={{
-                  backgroundColor: 'var(--win-bg-card)',
                   borderColor: 'var(--win-border)',
                 }}
               >

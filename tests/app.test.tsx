@@ -374,4 +374,154 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     expect(await within(reloadedMain).findByText('Read 10 pages')).toBeInTheDocument();
     expect(screen.getByTestId('habits-stat-total')).toHaveTextContent('2');
   });
+
+  it('supports independent per-feature customization, global defaults, reset, and persistence across reloads', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<App />);
+
+    await screen.findByLabelText('New plan title');
+
+    // Open Customize drawer from TitleBar — defaults to active feature (Plans)
+    await user.click(screen.getByRole('button', { name: 'Customize appearance' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Customize appearance' });
+    expect(within(drawer).getByRole('tab', { name: 'Plans' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    // Customize Plans with Lavender Studio preset + Frosted Glass + Mono font
+    await user.click(within(drawer).getByRole('button', { name: /Lavender Studio/i }));
+    await user.click(within(drawer).getByRole('button', { name: /Frosted Glass/i }));
+    await user.click(within(drawer).getByRole('button', { name: /Aa\s*Mono/i }));
+
+    const shell = screen.getByTestId('app-shell');
+    expect(shell).toHaveAttribute('data-active-module', 'todo');
+    expect(shell).toHaveAttribute('data-card-style', 'glass');
+    expect(shell).toHaveAttribute('data-font-style', 'mono');
+    expect(document.documentElement.style.getPropertyValue('--win-accent')).toBe('#7c3aed');
+
+    // Switch to Focus tab inside drawer -> switches workspace to Focus, applies Midnight Neon (Dark)
+    await user.click(within(drawer).getByRole('tab', { name: 'Focus' }));
+    expect(shell).toHaveAttribute('data-active-module', 'focus');
+    // Search bar stays hidden in Focus Mode even with Customize open
+    expect(screen.queryByPlaceholderText(/Search/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Music player bar')).toBeInTheDocument();
+
+    await user.click(within(drawer).getByRole('button', { name: /Midnight Neon/i }));
+    expect(shell).toHaveAttribute('data-theme-mode', 'dark');
+    expect(document.documentElement.style.getPropertyValue('--win-accent')).toBe('#8b5cf6');
+
+    // Switch to Diary tab -> Diary remains untouched with its own Rose Paper (Editorial Serif) theme!
+    await user.click(within(drawer).getByRole('tab', { name: 'Diary' }));
+    expect(shell).toHaveAttribute('data-active-module', 'diary');
+    expect(shell).toHaveAttribute('data-font-style', 'serif');
+    expect(document.documentElement.style.getPropertyValue('--win-accent')).toBe('#e11d48');
+
+    // Switch back to Plans -> Plans retained Lavender Studio + Frosted Glass + Mono
+    await user.click(within(drawer).getByRole('tab', { name: 'Plans' }));
+    expect(shell).toHaveAttribute('data-card-style', 'glass');
+    expect(shell).toHaveAttribute('data-font-style', 'mono');
+    expect(document.documentElement.style.getPropertyValue('--win-accent')).toBe('#7c3aed');
+
+    // Close drawer, reload app, and confirm all independent per-feature themes persisted
+    await user.click(within(drawer).getByRole('button', { name: 'Close customization panel' }));
+    unmount();
+    render(<App />);
+    await screen.findByLabelText('New plan title');
+
+    const reloadedShell = screen.getByTestId('app-shell');
+    expect(reloadedShell).toHaveAttribute('data-card-style', 'glass');
+    expect(reloadedShell).toHaveAttribute('data-font-style', 'mono');
+    expect(document.documentElement.style.getPropertyValue('--win-accent')).toBe('#7c3aed');
+
+    // Focus kept Midnight Neon Dark after reload
+    await user.click(screen.getByRole('button', { name: 'Focus' }));
+    expect(reloadedShell).toHaveAttribute('data-theme-mode', 'dark');
+    expect(document.documentElement.style.getPropertyValue('--win-accent')).toBe('#8b5cf6');
+
+    // Open Customization from Settings modal & reset Focus back to default
+    await user.click(screen.getByRole('button', { name: 'Open Settings' }));
+    const settingsDialog = await screen.findByRole('dialog', { name: 'Settings' });
+    await user.click(within(settingsDialog).getByRole('button', { name: 'Customize' }));
+
+    const reopenedDrawer = await screen.findByRole('dialog', { name: 'Customize appearance' });
+    await user.click(within(reopenedDrawer).getByRole('button', { name: 'Reset Focus' }));
+    expect(document.documentElement.style.getPropertyValue('--win-accent')).toBe('#0284c7');
+
+    // Verify Plans was NOT reset when Focus was reset
+    await user.click(within(reopenedDrawer).getByRole('tab', { name: 'Plans' }));
+    expect(document.documentElement.style.getPropertyValue('--win-accent')).toBe('#7c3aed');
+  });
+
+  it('does not leak per-module Dark mode into other modules when Electron setTitleBarTheme echoes prefers-color-scheme', async () => {
+    const user = userEvent.setup();
+    const listeners: Array<(e: MediaQueryListEvent) => void> = [];
+    const originalMatchMedia = window.matchMedia;
+
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: (_event: string, cb: (e: MediaQueryListEvent) => void) => {
+        listeners.push(cb);
+      },
+      removeEventListener: (_event: string, cb: (e: MediaQueryListEvent) => void) => {
+        const idx = listeners.indexOf(cb);
+        if (idx >= 0) listeners.splice(idx, 1);
+      },
+      dispatchEvent: vi.fn(),
+    }));
+
+    let storedData: AppData | null = null;
+    window.radinApi = {
+      loadData: vi.fn(async () => storedData),
+      saveData: vi.fn(async (next: AppData) => {
+        storedData = next;
+        return { savedAt: new Date().toISOString() };
+      }),
+      getStorageInfo: vi.fn(async () => ({
+        isDesktop: true,
+        filePath: '/home/radin/.config/RadinsApp/radins-app-data.json',
+        directory: '/home/radin/.config/RadinsApp',
+      })),
+      openDataFolder: vi.fn(async () => {}),
+      exportBackup: vi.fn(async () => ({ canceled: true })),
+      importBackup: vi.fn(async () => ({ canceled: true })),
+      setTitleBarTheme: vi.fn(async (isDark: boolean) => {
+        // Simulate Electron setting nativeTheme.themeSource, which echoes prefers-color-scheme
+        for (const cb of [...listeners]) {
+          cb({ matches: isDark } as MediaQueryListEvent);
+        }
+      }),
+      showNotification: vi.fn(async () => {}),
+      scanMusic: vi.fn(async () => ({ folderPath: '/home/radin/RadinsApp/music', tracks: [] })),
+      openMusicFolder: vi.fn(async () => {}),
+      platform: 'linux',
+    };
+
+    try {
+      render(<App />);
+      await screen.findByLabelText('New plan title');
+
+      const shell = screen.getByTestId('app-shell');
+      expect(shell).toHaveAttribute('data-theme-mode', 'light');
+
+      // Open Customize, switch to Focus, and apply Midnight Neon (Dark)
+      await user.click(screen.getByRole('button', { name: 'Customize appearance' }));
+      const drawer = await screen.findByRole('dialog', { name: 'Customize appearance' });
+      await user.click(within(drawer).getByRole('tab', { name: 'Focus' }));
+      await user.click(within(drawer).getByRole('button', { name: /Midnight Neon/i }));
+      expect(shell).toHaveAttribute('data-theme-mode', 'dark');
+
+      // Switch to Diary (still Color Mode = Global / System) -> MUST stay Light, not leak Dark!
+      await user.click(within(drawer).getByRole('tab', { name: 'Diary' }));
+      expect(shell).toHaveAttribute('data-active-module', 'diary');
+      expect(shell).toHaveAttribute('data-theme-mode', 'light');
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
 });

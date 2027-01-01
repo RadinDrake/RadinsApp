@@ -3,6 +3,10 @@ import type { DiaryData } from '../types/diary';
 import type { FocusData } from '../types/focus';
 import type { HabitColor, HabitsData, HabitSchedule } from '../types/habits';
 import type { MusicData } from '../types/music';
+import {
+  createDefaultCustomizationData,
+  normalizeCustomizationData,
+} from '../utils/themeEngine';
 
 const LOCAL_STORAGE_KEY = 'radins-app-data-v1';
 
@@ -52,6 +56,7 @@ export function createDefaultAppData(): AppData {
       defaultSort: 'deadline',
       showCompletedInline: true,
     },
+    customization: createDefaultCustomizationData(),
     todo: {
       lists: [
         {
@@ -226,10 +231,13 @@ export function normalizeAppData(raw: Partial<AppData> & Pick<AppData, 'schemaVe
         }
       : defaultHabits;
 
+  const customization = normalizeCustomizationData(raw.customization);
+
   return {
     schemaVersion: 1,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
     settings: raw.settings,
+    customization,
     todo: raw.todo,
     diary,
     music,
