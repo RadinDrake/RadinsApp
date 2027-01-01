@@ -1,3 +1,4 @@
+import { SyncSection } from '../sync/SyncSection';
 import {
   Download,
   FolderOpen,
@@ -280,6 +281,8 @@ export function SettingsModal() {
               />
             </label>
           </section>
+
+          <SyncSection />
 
           {/* Local Persistence & Backup */}
           <section className="space-y-2.5">

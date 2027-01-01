@@ -128,6 +128,7 @@ interface AppStoreValue {
   // Settings & backup
   updateSettings: (patch: Partial<AppSettings>) => void;
   replaceAllData: (nextData: AppData) => void;
+  applySync: (update: (current: AppData) => AppData) => void;
 
   // Global & per-module customization
   updateGlobalCustomization: (patch: Partial<ThemeStyleConfig>) => void;
@@ -999,6 +1000,16 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [persistNext, showToast],
   );
 
+  const applySync = useCallback(
+    (update: (current: AppData) => AppData) => {
+      setData((prev) => {
+        if (update(prev) !== prev) queueMicrotask(() => persistNext(update));
+        return prev;
+      });
+    },
+    [persistNext],
+  );
+
   const updateGlobalCustomization = useCallback(
     (patch: Partial<ThemeStyleConfig>) => {
       persistNext((prev) => ({
@@ -1268,6 +1279,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       deleteHabit,
       updateSettings,
       replaceAllData,
+      applySync,
       updateGlobalCustomization,
       applyGlobalPreset,
       updateModuleCustomization,
@@ -1328,6 +1340,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       deleteHabit,
       updateSettings,
       replaceAllData,
+      applySync,
       updateGlobalCustomization,
       applyGlobalPreset,
       updateModuleCustomization,

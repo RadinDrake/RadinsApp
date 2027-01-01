@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSync } from './sync/useSync';
 import { CustomizationDrawer } from './components/CustomizationDrawer';
 import { ModuleRail } from './components/ModuleRail';
 import { SettingsModal } from './components/SettingsModal';
@@ -13,6 +14,7 @@ function AppShell() {
   const { activeModule, isLoaded, activeModuleTheme } = useAppStore();
   const [panelOpen, setPanelOpen] = useState(false);
   useEffect(() => setPanelOpen(false), [activeModule]);
+  useSync();
   const { effectiveConfig, resolvedColorMode } = activeModuleTheme;
 
   return (
