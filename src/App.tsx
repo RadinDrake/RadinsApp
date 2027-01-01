@@ -1,3 +1,4 @@
+import { useSync } from './sync/useSync';
 import { CustomizationDrawer } from './components/CustomizationDrawer';
 import { FocusCompletionModal } from './components/FocusCompletionModal';
 import { ModuleRail } from './components/ModuleRail';
@@ -16,6 +17,7 @@ import { MusicPlayerProvider } from './store/useMusicPlayer';
 
 function AppShell() {
   const { activeModule, isLoaded, activeModuleTheme } = useAppStore();
+  useSync();
   const { effectiveConfig, resolvedColorMode } = activeModuleTheme;
 
   return (
