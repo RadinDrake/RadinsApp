@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { BookOpen, CheckSquare, Flame, Music, Timer } from 'lucide-react';
+import { BookOpen, CheckSquare, Flame } from 'lucide-react';
 import type { ModuleId } from '../types/app';
 
 export interface AppModuleDefinition {
@@ -31,24 +31,10 @@ export const APP_MODULES: AppModuleDefinition[] = [
     icon: Flame,
   },
   {
-    id: 'focus',
-    name: 'Focus Mode',
-    shortName: 'Focus',
-    description: 'Pomodoro timer, deep work sessions, and study time tracking',
-    icon: Timer,
-  },
-  {
     id: 'diary',
     name: 'Daily Diary',
     shortName: 'Diary',
     description: 'Daily journal that appends new thoughts as your day goes on',
     icon: BookOpen,
-  },
-  {
-    id: 'music',
-    name: 'Offline Music',
-    shortName: 'Music',
-    description: 'Spotify-style offline music player reading from your music folder',
-    icon: Music,
   },
 ];

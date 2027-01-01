@@ -102,7 +102,7 @@ export function TaskDetailPanel() {
   return (
     <aside
       aria-label="Plan details"
-      className="absolute right-0 inset-y-0 z-30 w-[316px] shrink-0 flex flex-col border-l overflow-hidden shadow-2xl xl:static xl:z-auto xl:shadow-none theme-sidebar"
+      className="task-detail absolute right-0 inset-y-0 z-30 w-[316px] shrink-0 flex flex-col border-l overflow-hidden shadow-2xl xl:static xl:z-auto xl:shadow-none theme-sidebar"
       style={{
         borderColor: 'var(--win-border)',
       }}

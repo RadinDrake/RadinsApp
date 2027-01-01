@@ -23,7 +23,6 @@ import type {
 } from '../types/customization';
 import {
   ACCENT_SWATCHES,
-  ALL_MODULE_IDS,
   getEffectiveModuleStyle,
   hexToRgba,
   THEME_PRESETS,
@@ -138,7 +137,7 @@ export function CustomizationDrawer() {
     ? data.customization.global
     : getEffectiveModuleStyle(data.customization, scope).config;
 
-  const independentCount = ALL_MODULE_IDS.filter(
+  const independentCount = APP_MODULES.map((m) => m.id).filter(
     (id) => !data.customization.modules[id].followGlobal,
   ).length;
 
@@ -169,7 +168,7 @@ export function CustomizationDrawer() {
     <aside
       role="dialog"
       aria-label="Customize appearance"
-      className="fixed top-11 bottom-[76px] right-0 z-40 w-[378px] max-w-[92vw] flex flex-col border-l shadow-2xl overflow-hidden"
+      className="customize-drawer fixed top-11 bottom-[76px] right-0 z-40 w-[378px] max-w-[92vw] flex flex-col border-l shadow-2xl overflow-hidden"
       style={{
         backgroundColor: 'var(--win-bg-layer)',
         borderColor: 'var(--win-border-strong)',
@@ -439,7 +438,7 @@ export function CustomizationDrawer() {
                   style={{ borderColor: 'var(--win-border)', color: 'var(--win-text-secondary)' }}
                 >
                   <span>
-                    {independentCount} of {ALL_MODULE_IDS.length} features use custom styles
+                    {independentCount} of {APP_MODULES.length} features use custom styles
                   </span>
                   <button
                     type="button"

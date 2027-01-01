@@ -1,42 +1,43 @@
+import { useEffect, useState } from 'react';
 import { CustomizationDrawer } from './components/CustomizationDrawer';
-import { FocusCompletionModal } from './components/FocusCompletionModal';
 import { ModuleRail } from './components/ModuleRail';
-import { MusicPlayerBar } from './components/MusicPlayerBar';
 import { SettingsModal } from './components/SettingsModal';
 import { TitleBar } from './components/TitleBar';
 import { Toast } from './components/Toast';
 import { DiaryModule } from './modules/diary/DiaryModule';
-import { FocusModule } from './modules/focus/FocusModule';
 import { HabitsModule } from './modules/habits/HabitsModule';
-import { MusicModule } from './modules/music/MusicModule';
 import { TodoModule } from './modules/todo/TodoModule';
 import { AppStoreProvider, useAppStore } from './store/useAppStore';
-import { FocusTimerProvider } from './store/useFocusTimer';
-import { MusicPlayerProvider } from './store/useMusicPlayer';
 
 function AppShell() {
   const { activeModule, isLoaded, activeModuleTheme } = useAppStore();
+  const [panelOpen, setPanelOpen] = useState(false);
+  useEffect(() => setPanelOpen(false), [activeModule]);
   const { effectiveConfig, resolvedColorMode } = activeModuleTheme;
 
   return (
     <div
       data-testid="app-shell"
+      data-panel={panelOpen ? 'open' : 'closed'}
       data-active-module={activeModule}
       data-theme-mode={resolvedColorMode}
       data-bg-style={effectiveConfig.backgroundStyle}
       data-card-style={effectiveConfig.cardStyle}
       data-corner-style={effectiveConfig.cornerStyle}
       data-font-style={effectiveConfig.fontStyle}
-      className="h-screen w-screen flex flex-col overflow-hidden"
+      className="app-shell h-screen w-screen flex flex-col overflow-hidden"
       style={{
         backgroundColor: 'var(--win-bg-canvas)',
         fontFamily: 'var(--win-font-family)',
       }}
     >
-      <TitleBar />
+      <TitleBar onTogglePanel={() => setPanelOpen((v) => !v)} />
 
-      <div className="flex-1 flex min-h-0 overflow-hidden">
+      <div className="app-body flex-1 flex min-h-0 overflow-hidden">
         <ModuleRail />
+        {panelOpen && (
+          <button type="button" aria-label="Close panel" className="panel-backdrop" onClick={() => setPanelOpen(false)} />
+        )}
 
         {!isLoaded ? (
           <div
@@ -49,19 +50,13 @@ function AppShell() {
           <TodoModule />
         ) : activeModule === 'habits' ? (
           <HabitsModule />
-        ) : activeModule === 'focus' ? (
-          <FocusModule />
-        ) : activeModule === 'diary' ? (
-          <DiaryModule />
         ) : (
-          <MusicModule />
+          <DiaryModule />
         )}
       </div>
 
-      <MusicPlayerBar />
 
       <CustomizationDrawer />
-      <FocusCompletionModal />
       <SettingsModal />
       <Toast />
     </div>
@@ -71,11 +66,7 @@ function AppShell() {
 export function App() {
   return (
     <AppStoreProvider>
-      <MusicPlayerProvider>
-        <FocusTimerProvider>
           <AppShell />
-        </FocusTimerProvider>
-      </MusicPlayerProvider>
     </AppStoreProvider>
   );
 }

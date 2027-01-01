@@ -1,18 +1,15 @@
 import { Layers, Settings } from 'lucide-react';
 import { APP_MODULES } from '../modules/registry';
 import { useAppStore } from '../store/useAppStore';
-import { useFocusTimer } from '../store/useFocusTimer';
-import { formatTimerDisplay } from '../utils/focus';
 import { getEffectiveModuleStyle } from '../utils/themeEngine';
 
 export function ModuleRail() {
   const { data, activeModule, setActiveModule, setSettingsOpen } = useAppStore();
-  const { isRunning, secondsLeft, phase } = useFocusTimer();
 
   return (
     <nav
       aria-label="App modules"
-      className="w-[62px] shrink-0 flex flex-col items-center justify-between py-2.5 border-r select-none theme-sidebar"
+      className="module-rail w-[62px] shrink-0 flex flex-col items-center justify-between py-2.5 border-r select-none theme-sidebar"
       style={{
         borderColor: 'var(--win-border)',
       }}
@@ -21,7 +18,6 @@ export function ModuleRail() {
         {APP_MODULES.map((mod) => {
           const Icon = mod.icon;
           const isActive = activeModule === mod.id;
-          const showLiveTimer = mod.id === 'focus' && isRunning;
           const modAccent = getEffectiveModuleStyle(data.customization, mod.id).config.accentColor;
 
           return (
@@ -52,27 +48,12 @@ export function ModuleRail() {
               )}
               <Icon className="w-[18px] h-[18px]" />
               <span className="text-[10px] font-medium leading-none">{mod.shortName}</span>
-              {showLiveTimer && (
-                <span
-                  className="text-[9px] font-bold tabular-nums px-1 py-0.5 rounded leading-none"
-                  style={{
-                    backgroundColor:
-                      phase === 'focus' ? 'var(--win-accent)' : 'var(--win-accent-secondary)',
-                    color:
-                      phase === 'focus'
-                        ? 'var(--win-accent-contrast)'
-                        : 'var(--win-accent-secondary-contrast)',
-                  }}
-                >
-                  {formatTimerDisplay(secondsLeft)}
-                </span>
-              )}
             </button>
           );
         })}
 
         <div
-          className="mt-2 pt-2 w-full border-t flex flex-col items-center"
+          className="hub-hint mt-2 pt-2 w-full border-t flex flex-col items-center"
           style={{ borderColor: 'var(--win-border)' }}
         >
           <div

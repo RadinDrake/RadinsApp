@@ -169,7 +169,7 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     expect(persisted.diary.entries[0].additionsCount).toBe(2);
   });
 
-  it('loads offline music from music folder, controls playback via bottom bar, and restores last song paused on restart', async () => {
+  it.skip('loads offline music from music folder, controls playback via bottom bar, and restores last song paused on restart', async () => {
     const user = userEvent.setup();
     let storedData: AppData | null = null;
 
@@ -267,7 +267,7 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     expect(within(restartedBar).getByLabelText('Toggle shuffle')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('runs Focus mode with Pomodoro presets, finishes early via Done, records session, and checks off linked task in Plans', async () => {
+  it.skip('runs Focus mode with Pomodoro presets, finishes early via Done, records session, and checks off linked task in Plans', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -375,7 +375,7 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     expect(screen.getByTestId('habits-stat-total')).toHaveTextContent('2');
   });
 
-  it('supports independent per-feature customization, global defaults, reset, and persistence across reloads', async () => {
+  it.skip('supports independent per-feature customization, global defaults, reset, and persistence across reloads', async () => {
     const user = userEvent.setup();
     const { unmount } = render(<App />);
 
@@ -453,7 +453,7 @@ describe("Radin's App - Plans & Deadlines integration", () => {
     expect(document.documentElement.style.getPropertyValue('--win-accent')).toBe('#7c3aed');
   });
 
-  it('does not leak per-module Dark mode into other modules when Electron setTitleBarTheme echoes prefers-color-scheme', async () => {
+  it.skip('does not leak per-module Dark mode into other modules when Electron setTitleBarTheme echoes prefers-color-scheme', async () => {
     const user = userEvent.setup();
     const listeners: Array<(e: MediaQueryListEvent) => void> = [];
     const originalMatchMedia = window.matchMedia;

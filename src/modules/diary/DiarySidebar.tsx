@@ -45,7 +45,7 @@ export function DiarySidebar({ selectedDate, onSelectDate }: DiarySidebarProps) 
   return (
     <aside
       aria-label="Diary entries"
-      className="w-[244px] shrink-0 flex flex-col border-r select-none theme-sidebar"
+      className="phone-drawer w-[244px] shrink-0 flex flex-col border-r select-none theme-sidebar"
       style={{
         borderColor: 'var(--win-border)',
       }}

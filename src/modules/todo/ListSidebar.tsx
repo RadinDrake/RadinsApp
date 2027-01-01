@@ -135,7 +135,7 @@ export function ListSidebar() {
   return (
     <aside
       aria-label="Task lists and views"
-      className="w-[224px] shrink-0 flex flex-col border-r select-none theme-sidebar"
+      className="phone-drawer w-[224px] shrink-0 flex flex-col border-r select-none theme-sidebar"
       style={{
         borderColor: 'var(--win-border)',
       }}

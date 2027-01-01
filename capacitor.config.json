@@ -1,0 +1,2 @@
+{ "appId": "com.radin.radinsapp", "appName": "Radin's App", "webDir": "dist",
+  "android": { "adjustMarginsForEdgeToEdge": "auto" } }

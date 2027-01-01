@@ -225,7 +225,7 @@ export function HabitsModule() {
       : 0;
 
   return (
-    <div className="flex-1 flex min-w-0 min-h-0 overflow-hidden">
+    <div className="habits-root flex-1 flex min-w-0 min-h-0 overflow-hidden">
       {/* Main Habit Check-in Area */}
       <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden theme-canvas">
         {/* Header */}
@@ -777,7 +777,7 @@ export function HabitsModule() {
       {/* Right Sidebar: Completion Statistics & Calendar Heatmap */}
       <aside
         aria-label="Habit statistics and heatmap"
-        className="w-[348px] shrink-0 flex flex-col border-l overflow-y-auto theme-sidebar"
+        className="habits-stats w-[348px] shrink-0 flex flex-col border-l overflow-y-auto theme-sidebar"
         style={{
           borderColor: 'var(--win-border)',
         }}

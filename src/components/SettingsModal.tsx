@@ -94,7 +94,7 @@ export function SettingsModal() {
   };
 
   const themes: { id: ThemePreference; label: string; icon: typeof Sun }[] = [
-    { id: 'system', label: 'Ubuntu Default', icon: Monitor },
+    { id: 'system', label: 'System Default', icon: Monitor },
     { id: 'light', label: 'Light', icon: Sun },
     { id: 'dark', label: 'Dark', icon: Moon },
   ];
@@ -176,7 +176,7 @@ export function SettingsModal() {
                   <span>Per-Feature Themes &amp; Colors</span>
                 </div>
                 <div className="text-[11px] mt-0.5" style={{ color: 'var(--win-text-secondary)' }}>
-                  Give Plans, Habits, Focus, Diary, and Music their own colors, backgrounds, cards, and fonts.
+                  Give Plans, Habits, and Diary their own colors, backgrounds, cards, and fonts.
                 </div>
                 <div className="flex items-center gap-1.5 mt-2">
                   {APP_MODULES.map((mod) => {

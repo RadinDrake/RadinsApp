@@ -1,0 +1,21 @@
+.phone-only, .panel-backdrop { display: none; }
+@media (hover: none) { .app-shell .group .opacity-0 { opacity: 1; } }
+@media (max-width: 760px) {
+  .app-shell { height: 100dvh; }
+  .desktop-only, .hub-hint { display: none !important; }
+  .phone-only { display: block; }
+  .app-body { flex-direction: column; position: relative; }
+  .module-rail { order: 2; width: 100%; flex-direction: row; border-right: 0; border-top: 1px solid var(--win-border); padding: 4px; }
+  .module-rail > div:first-child { flex-direction: row; flex: 3; }
+  .module-rail > div:last-child { flex: 1; }
+  .phone-drawer { position: fixed; z-index: 35; top: 44px; bottom: 0; left: 0; width: min(82vw, 300px); transform: translateX(-100%); transition: transform .2s; background: var(--win-bg-layer); }
+  [data-panel='open'] .phone-drawer { transform: none; }
+  [data-panel='open'] .panel-backdrop { display: block; position: fixed; z-index: 34; inset: 44px 0 0; background: #0006; }
+  .task-detail { width: 100%; }
+  .habits-root { flex-direction: column; overflow-y: auto; }
+  .habits-root > main { flex: none; overflow: visible; }
+  .habits-root > main > div { overflow-x: auto; flex: none; }
+  .habits-stats { width: 100%; border-left: 0; overflow: visible; }
+  .customize-drawer { width: 100%; max-width: 100%; bottom: 0; }
+  main .px-6 { padding-left: 12px; padding-right: 12px; }
+}
